@@ -2,25 +2,46 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ProductDetailClient } from '@/components/products/ProductDetailClient';
-import { productsApi } from '@/lib/api/products';
+import type { IProduct } from '@/lib/api/types';
 
 interface ProductDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
+const API_BASE = `${process.env.NEXT_PUBLIC_API_URL || 'https://textile-crm-backend.onrender.com'}/api`;
+
 // cache() dedupes the two awaits below (generateMetadata + page) into ONE
 // backend call per navigation — previously every PDP did 2 sequential fetches.
+// Native fetch (instead of axios) removes follow-redirects' legacy url.parse()
+// DEP0169 warning and caps a sleeping backend at 10s instead of 30s x 2 tries.
 const getCachedProduct = cache(async (id: string) => {
   try {
-    const response = await productsApi.getProduct(id);
-    return response.data;
+    const response = await fetch(`${API_BASE}/products/${id}`, {
+      signal: AbortSignal.timeout(10000),
+      headers: { 'Content-Type': 'application/json' },
+      next: { revalidate: 30 },
+    });
+    if (!response.ok) {
+      if (response.status !== 404) {
+        console.error(`Failed to fetch product (${response.status}):`, id);
+      }
+      return null;
+    }
+    const json = (await response.json()) as { success: boolean; data: IProduct };
+    return json.data ?? null;
   } catch (error) {
     console.error('Failed to fetch product:', error);
     return null;
   }
 });
 
+// Product routes only accept Mongo ObjectIds. Demo/placeholder links like
+// /products/p-01 used to reach the API and come back as a noisy 400; reject
+// them here so they fall straight through to the 404 page (and skip a request).
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+
 async function getProduct(id: string) {
+  if (!OBJECT_ID.test(id)) return null;
   return getCachedProduct(id);
 }
 

@@ -161,18 +161,18 @@ export default async function ProductsPage(props: ProductsPageProps) {
     : null;
 
   return (
-    <div className="bg-paper">
+    <div className="product-page bg-paper">
       {/* Editorial listing hero — part of the shell so first paint never waits on the API. */}
       <section className="relative overflow-hidden border-b border-line">
         <div
           aria-hidden
           className="pointer-events-none absolute -left-40 -top-40 h-[420px] w-[420px] rounded-full opacity-70"
-          style={{ background: 'radial-gradient(circle, rgba(183,121,31,0.18), transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(181,86,58,0.18), transparent 70%)' }}
         />
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 top-10 h-[280px] w-[280px] rounded-full opacity-60"
-          style={{ background: 'radial-gradient(circle, rgba(31,122,77,0.10), transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(143,66,48,0.10), transparent 70%)' }}
         />
 
         <div className="container-page relative pb-7 pt-9 sm:pt-11">

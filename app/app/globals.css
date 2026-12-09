@@ -7,44 +7,45 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    /* Warm "Harvest" palette (demo-05) — cream, sand, clay, espresso. */
+    --background: 35 55% 90%;
+    --foreground: 24 30% 15%;
+    --card: 38 50% 92%;
+    --card-foreground: 24 30% 15%;
+    --popover: 38 50% 92%;
+    --popover-foreground: 24 30% 15%;
+    --primary: 14 45% 47%;
+    --primary-foreground: 38 60% 92%;
+    --secondary: 35 42% 85%;
+    --secondary-foreground: 24 30% 15%;
+    --muted: 34 45% 88%;
+    --muted-foreground: 24 18% 38%;
+    --accent: 34 45% 88%;
+    --accent-foreground: 24 30% 15%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 33 28% 78%;
+    --input: 33 28% 78%;
+    --ring: 14 45% 47%;
     --radius: 0.5rem;
 
     /* P0 design tokens — warm editorial system.
        RGB channels so Tailwind can apply opacity modifiers. */
-    --color-ink: 23 21 19;
-    --color-ink-muted: 111 103 93;
-    --color-ink-subtle: 139 129 116;
-    --color-paper: 251 249 245;
-    --color-sand: 241 236 227;
-    --color-sand-deep: 231 223 210;
-    --color-line: 228 221 209;
-    --color-brand: 183 121 31;
-    --color-brand-strong: 217 154 53;
-    --color-brand-soft: 251 241 223;
-    --color-success: 31 122 77;
+    --color-ink: 51 37 28;
+    --color-ink-muted: 111 88 72;
+    --color-ink-subtle: 143 118 96;
+    --color-paper: 243 231 214;
+    --color-sand: 238 224 204;
+    --color-sand-deep: 233 217 193;
+    --color-line: 220 203 180;
+    --color-brand: 181 86 58;
+    --color-brand-strong: 143 66 48;
+    --color-brand-soft: 243 226 214;
+    --color-success: 47 106 72;
     --color-success-soft: 233 245 238;
     --color-danger: 180 35 24;
     --color-danger-soft: 253 236 235;
-    --shadow-soft: 0 1px 2px rgba(23, 21, 19, 0.04), 0 12px 30px rgba(23, 21, 19, 0.06);
+    --shadow-soft: 0 1px 2px rgba(51, 37, 28, 0.05), 0 12px 30px rgba(51, 37, 28, 0.08);
     --motion-fast: 160ms;
     --motion-base: 220ms;
     --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -220,4 +221,183 @@
 
 @media (prefers-reduced-motion: reduce) {
   .store-marquee-track { animation: none !important; }
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   Warm "Harvest" storefront theme (demo-05 palette).
+   Normalises legacy white/slate/amber utilities to cream, sand, clay and
+   espresso without touching admin/auth screens. Scoped by .store-theme
+   (see StoreChrome). Product surfaces also flatten card corners to 8px.
+   ──────────────────────────────────────────────────────────────────── */
+html:not(.dark) body .store-theme {
+  background-color: #f3e7d6;
+  color: #33251c;
+  accent-color: #b5563a;
+}
+
+html:not(.dark) body .store-theme :is(.bg-white) {
+  background-color: #f7eddd;
+}
+
+html:not(.dark) body .store-theme [class*="bg-white/"] {
+  background-color: rgba(247, 237, 221, 0.94);
+}
+
+html:not(.dark) body .store-theme :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) {
+  background-color: #eee0cc;
+}
+
+html:not(.dark) body .store-theme :is(.bg-slate-200, .bg-gray-200) {
+  background-color: #e5d3ba;
+}
+
+html:not(.dark) body .store-theme :is(.bg-amber-50, .bg-amber-100) {
+  background-color: #f3e2d6;
+}
+
+html:not(.dark) body .store-theme :is(.bg-slate-900, .bg-slate-950, .bg-black) {
+  background-color: #33251c;
+}
+
+html:not(.dark) body .store-theme :is(.bg-amber-400, .bg-amber-500) {
+  background-color: #b5563a;
+  color: #f7eddd;
+}
+
+html:not(.dark) body .store-theme :is(.bg-amber-200, .bg-amber-300) {
+  background-color: #e9d9c1;
+  color: #33251c;
+}
+
+/* Dark editorial cards become espresso with sand accents. */
+html:not(.dark) body .store-theme :is(.bg-neutral-950, .bg-neutral-900) {
+  background-color: #33251c;
+}
+
+html:not(.dark) body .store-theme [class*="bg-neutral-950/"] {
+  background-color: rgba(51, 37, 28, 0.88);
+}
+
+html:not(.dark) body .store-theme :is(.bg-neutral-50, .bg-neutral-100) {
+  background-color: #eee0cc;
+}
+
+html:not(.dark) body .store-theme :is(.text-neutral-200, .text-neutral-300) {
+  color: #e9d9c1;
+}
+
+html:not(.dark) body .store-theme :is(.text-neutral-400) {
+  color: #d3c0a8;
+}
+
+html:not(.dark) body .store-theme :is(.text-neutral-600, .text-neutral-700) {
+  color: #4a372a;
+}
+
+html:not(.dark) body .store-theme :is(.border-neutral-200, .border-neutral-300) {
+  border-color: rgba(51, 37, 28, 0.16);
+}
+
+html:not(.dark) body .store-theme :is(.border-neutral-700, .border-neutral-800) {
+  border-color: rgba(247, 237, 221, 0.2);
+}
+
+html:not(.dark) body .store-theme :is(.fill-amber-300, .fill-amber-400, .fill-amber-500) {
+  fill: #b5563a;
+}
+
+/* Retire the old lime accent everywhere in the storefront. */
+html:not(.dark) body .store-theme [class*="bg-[#c6f03d]"] {
+  background-color: #b5563a !important;
+  color: #f7eddd !important;
+}
+
+html:not(.dark) body .store-theme [class*="text-[#c6f03d]"] {
+  color: #8f4230 !important;
+}
+
+html:not(.dark) body .store-theme [class*="border-[#c6f03d]"] {
+  border-color: rgba(181, 86, 58, 0.45) !important;
+}
+
+/* Shaped/notched cards become plain 8px rectangles. */
+html:not(.dark) body .store-theme [style*="clip-path"] {
+  clip-path: none !important;
+}
+
+html:not(.dark) body .store-theme :is(.bg-rose-400, .bg-rose-500) {
+  background-color: #b5563a;
+  color: #f7eddd;
+}
+
+html:not(.dark) body .store-theme :is(.hover\:bg-amber-500:hover, .hover\:bg-amber-600:hover, .hover\:bg-rose-500:hover, .hover\:bg-rose-600:hover) {
+  background-color: #8f4230;
+  color: #f7eddd;
+}
+
+html:not(.dark) body .store-theme :is(.text-slate-950, .text-slate-900, .text-slate-800) {
+  color: #33251c;
+}
+
+html:not(.dark) body .store-theme :is(.text-slate-700, .text-slate-600) {
+  color: #4a372a;
+}
+
+html:not(.dark) body .store-theme :is(.text-slate-500) {
+  color: #6f5a49;
+}
+
+html:not(.dark) body .store-theme :is(.text-slate-400, .text-slate-300) {
+  color: #8a7460;
+}
+
+html:not(.dark) body .store-theme :is(.text-amber-400, .text-amber-500, .text-amber-600, .text-amber-700) {
+  color: #8f4230;
+}
+
+html:not(.dark) body .store-theme :is(.text-amber-200, .text-amber-300) {
+  color: #e9d9c1;
+}
+
+html:not(.dark) body .store-theme :is(.text-amber-900, .text-amber-950) {
+  color: #8f4230;
+}
+
+html:not(.dark) body .store-theme :is(.text-rose-400, .text-rose-500) {
+  color: #b5563a;
+}
+
+html:not(.dark) body .store-theme :is(.border-slate-200, .border-slate-300, .border-gray-200, .border-gray-300) {
+  border-color: rgba(51, 37, 28, 0.16);
+}
+
+html:not(.dark) body .store-theme :is(.border-amber-300, .border-amber-400, .border-amber-500) {
+  border-color: rgba(181, 86, 58, 0.4);
+}
+
+html:not(.dark) body .store-theme :is(.border-amber-200) {
+  border-color: rgba(181, 86, 58, 0.25);
+}
+
+html:not(.dark) body .store-theme :is(.border-rose-400, .border-rose-500) {
+  border-color: rgba(181, 86, 58, 0.45);
+}
+
+/* Every card / panel in the storefront uses the same 8px rectangle. */
+html:not(.dark) body .store-theme :is(
+  .rounded-2xl,
+  .rounded-3xl,
+  .rounded-\[40px\],
+  .rounded-\[36px\],
+  .rounded-\[32px\],
+  .rounded-\[30px\],
+  .rounded-\[28px\],
+  .rounded-\[26px\],
+  .rounded-\[24px\],
+  .rounded-\[22px\],
+  .rounded-\[20px\],
+  .rounded-\[18px\],
+  .rounded-\[16px\]
+) {
+  border-radius: 8px;
 }

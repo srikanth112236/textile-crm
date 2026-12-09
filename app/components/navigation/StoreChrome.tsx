@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { Header } from '@/components/navigation/Header';
 import { Footer } from '@/components/navigation/Footer';
 import { SmartSearchModal } from '@/components/search/SmartSearchModal';
-import { DemoFloatingSwitcher } from '@/components/navigation/DemoFloatingSwitcher';
 
 export function StoreChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -34,7 +33,6 @@ export function StoreChrome({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
-        <DemoFloatingSwitcher />
         <SmartSearchModal
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
@@ -44,12 +42,12 @@ export function StoreChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <>
+    <div className="store-theme min-h-screen">
       <Header />
       <main id="main-content" className="min-h-screen">
         {children}
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

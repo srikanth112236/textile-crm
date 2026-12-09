@@ -726,7 +726,7 @@ export function ProductsListingClient({
                   }}
                   onPointerUp={handlePriceApply}
                   onKeyUp={(e) => { if (e.key === 'Enter') handlePriceApply(); }}
-                  className="w-full accent-amber-500"
+                  className="w-full accent-[#b5563a]"
                 />
                 <label className="flex items-center justify-between text-[10px] font-bold text-slate-500">
                   <span>Max</span>
@@ -745,7 +745,7 @@ export function ProductsListingClient({
                   }}
                   onPointerUp={handlePriceApply}
                   onKeyUp={(e) => { if (e.key === 'Enter') handlePriceApply(); }}
-                  className="w-full accent-amber-500"
+                  className="w-full accent-[#b5563a]"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -980,7 +980,7 @@ export function ProductsListingClient({
   const activeSort = `${searchParams.get('sort') || 'createdAt'}-${searchParams.get('order') || 'desc'}`;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+    <div className="product-page grid grid-cols-1 lg:grid-cols-4 gap-8">
       {/* Desktop filter rail — page scrolls, no nested scroll trap */}
       <aside className="hidden h-fit lg:col-span-1 lg:block lg:sticky lg:top-24">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800/80 dark:bg-slate-900/60">

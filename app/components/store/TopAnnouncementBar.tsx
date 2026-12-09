@@ -64,11 +64,11 @@ function MarqueeGroup({ items, hidden }: { items: MarqueeItem[]; hidden?: boolea
         const Icon = item.Icon;
         return (
           <span key={`${item.text}-${i}`} className="flex items-center">
-            <Icon className="mx-2 h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+            <Icon className="mx-2 h-3.5 w-3.5 shrink-0 text-[#b5563a]" aria-hidden="true" />
             <span className="whitespace-nowrap tracking-wider uppercase text-[11px] sm:text-xs">
               {item.text}
             </span>
-            <span className="mx-8 text-amber-500/50 select-none" aria-hidden="true">
+            <span className="mx-8 text-[#b5563a]/50 select-none" aria-hidden="true">
               •
             </span>
           </span>
@@ -119,11 +119,11 @@ export function TopAnnouncementBar() {
       aria-label="Store announcements"
       data-testid="announcement-marquee"
       data-message-count={items.length}
-      className="group relative overflow-hidden border-b border-amber-500/20 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 py-2 text-amber-400 select-none"
+      className="group relative overflow-hidden border-b border-[#33251c]/10 bg-[#e9d9c1] py-2 text-[#8f4230] select-none"
     >
       {/* Edge fades */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-slate-950 to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-slate-950 to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#e9d9c1] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#e9d9c1] to-transparent" />
 
       <div
         data-testid="announcement-track"

@@ -221,7 +221,7 @@ export function Demo1Page() {
           <SectionHead kicker="Index 03" title="New arrivals" action="New in" />
           <div data-reveal-group className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
             {NEW_ARRIVALS.map((p, i) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group block">
+              <Link key={p.id} href="/products" className="group block">
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#e2d9c8]">
                   <Image
                     src={p.img}
@@ -257,7 +257,7 @@ export function Demo1Page() {
           {TRENDING.map((p, i) => (
             <Link
               key={p.id}
-              href={`/products/${p.id}`}
+              href="/products"
               className="group w-[78vw] shrink-0 snap-start sm:w-[44vw] lg:w-[30vw]"
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-[#e2d9c8]">
@@ -294,7 +294,7 @@ export function Demo1Page() {
           <SectionHead kicker="Index 05" title="Best sellers" action="Ranked by you" />
           <div className="grid gap-10 lg:grid-cols-2">
             {BEST_SELLERS.map((p) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group flex items-center gap-5 border-b border-[#161310]/12 pb-6">
+              <Link key={p.id} href="/products" className="group flex items-center gap-5 border-b border-[#161310]/12 pb-6">
                 <span className="text-[10px] uppercase tracking-[0.3em] text-[#b7791f]">{p.tag}</span>
                 <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-[#e2d9c8]">
                   <Image src={p.img} alt={p.name} fill sizes="80px" className="object-cover transition-transform duration-700 group-hover:scale-105" />

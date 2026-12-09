@@ -176,7 +176,7 @@ export default function Demo3Page() {
           <Head n="03" title="New arrivals" action="New in" />
           <div data-reveal-group className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {NEW_ARRIVALS.map((p) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group block">
+              <Link key={p.id} href="/products" className="group block">
                 <div className="relative overflow-hidden rounded-[24px] bg-[#e5e3dc]">
                   <div className="relative aspect-[4/5]">
                     <Image src={p.img} alt={p.name} fill sizes="(max-width: 640px) 100vw, 23vw" className="object-cover transition-transform duration-[1100ms] group-hover:scale-[1.05]" />
@@ -201,7 +201,7 @@ export default function Demo3Page() {
         </div>
         <div className="flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-3 sm:px-6">
           {TRENDING.map((p) => (
-            <Link key={p.id} href={`/products/${p.id}`} className="group relative w-[76vw] shrink-0 snap-start overflow-hidden rounded-[24px] sm:w-[40vw] lg:w-[28vw]">
+            <Link key={p.id} href="/products" className="group relative w-[76vw] shrink-0 snap-start overflow-hidden rounded-[24px] sm:w-[40vw] lg:w-[28vw]">
               <div className="relative aspect-[4/5]">
                 <Image src={p.img} alt={p.name} fill sizes="(max-width: 640px) 76vw, 28vw" className="object-cover transition-transform duration-[1200ms] group-hover:scale-[1.05]" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1b1b19]/60 via-transparent to-transparent" />
@@ -222,7 +222,7 @@ export default function Demo3Page() {
           <Head n="05" title="Best sellers" action="Ranked by you" />
           <div className="divide-y divide-[#1b1b19]/10 border-t border-[#1b1b19]/10">
             {BEST_SELLERS.map((p, i) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group flex items-center gap-5 py-5">
+              <Link key={p.id} href="/products" className="group flex items-center gap-5 py-5">
                 <span className="w-6 text-[10px] uppercase tracking-[0.24em] text-[#7c8b74]">0{i + 1}</span>
                 <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-[14px] bg-[#e5e3dc]">
                   <Image src={p.img} alt={p.name} fill sizes="64px" className="object-cover transition-transform duration-700 group-hover:scale-105" />

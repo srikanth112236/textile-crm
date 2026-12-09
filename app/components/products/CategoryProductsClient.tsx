@@ -504,7 +504,7 @@ export function CategoryProductsClient({
             }}
             onPointerUp={handlePriceApply}
             onKeyUp={(e) => { if (e.key === 'Enter') handlePriceApply(); }}
-            className="w-full accent-amber-500"
+            className="w-full accent-[#b5563a]"
           />
           <label className="flex items-center justify-between text-[10px] font-bold text-slate-500">
             <span>Max</span>
@@ -523,7 +523,7 @@ export function CategoryProductsClient({
             }}
             onPointerUp={handlePriceApply}
             onKeyUp={(e) => { if (e.key === 'Enter') handlePriceApply(); }}
-            className="w-full accent-amber-500"
+            className="w-full accent-[#b5563a]"
           />
         </div>
         <div className="flex items-center gap-2">

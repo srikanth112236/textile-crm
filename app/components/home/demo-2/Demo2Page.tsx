@@ -161,7 +161,7 @@ export default function Demo2Page() {
           <Label n="03">New arrivals</Label>
           <div data-reveal-group className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {NEW_ARRIVALS.map((p, i) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group border-2 border-[#0a0a0a] bg-[#f2f0eb] shadow-[8px_8px_0_0_#0a0a0a] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[12px_12px_0_0_#0a0a0a]">
+              <Link key={p.id} href="/products" className="group border-2 border-[#0a0a0a] bg-[#f2f0eb] shadow-[8px_8px_0_0_#0a0a0a] transition-all duration-300 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[12px_12px_0_0_#0a0a0a]">
                 <div className="flex items-center justify-between border-b-2 border-[#0a0a0a] px-3 py-2" style={mono}>
                   <span className="text-[9px] uppercase tracking-[0.18em]">{p.tag}</span>
                   <span className="text-[9px]">0{i + 1}</span>
@@ -214,7 +214,7 @@ export default function Demo2Page() {
           <Label n="05">Best sellers</Label>
           <div className="border-t-2 border-[#0a0a0a]">
             {BEST_SELLERS.map((p) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group grid grid-cols-12 items-center gap-3 border-b-2 border-[#0a0a0a] px-1 py-5 transition-colors hover:bg-[#0a0a0a] hover:text-[#f2f0eb]">
+              <Link key={p.id} href="/products" className="group grid grid-cols-12 items-center gap-3 border-b-2 border-[#0a0a0a] px-1 py-5 transition-colors hover:bg-[#0a0a0a] hover:text-[#f2f0eb]">
                 <span className="col-span-2 text-xl font-extrabold sm:col-span-1" style={display}>{p.tag}</span>
                 <div className="col-span-2 sm:col-span-1">
                   <div className="relative h-14 w-12 overflow-hidden">

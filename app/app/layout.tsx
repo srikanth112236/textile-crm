@@ -70,7 +70,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className={`${geistSans.className} bg-slate-50 text-slate-900 antialiased selection:bg-amber-500 selection:text-white`}>
+      <body className={`${geistSans.className} bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify([organizationJsonLd, websiteJsonLd]) }}

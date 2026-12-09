@@ -43,19 +43,97 @@ import { BuyNowButton } from './BuyNowButton';
 import { WishlistButton } from './WishlistButton';
 import { SizeGuideModal } from './SizeGuideModal';
 import { FindMySize } from './FindMySize';
-import { RecentlyViewed } from './RecentlyViewed';
 import { FloatingProductVideo } from './FloatingProductVideo';
 import { InstagramEmbedModal } from './InstagramEmbedModal';
 import { parseInstagramUrl } from '@/lib/media/instagram';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/hooks/useAuth';
-import { FrequentlyBoughtTogether } from './FrequentlyBoughtTogether';
-import { CompleteTheLook } from './CompleteTheLook';
 import { trackRecentlyViewed } from '@/lib/recentlyViewed';
-import { ReviewsEnhanced } from './ReviewsEnhanced';
-import { Recommendations } from './Recommendations';
 import { useCompare } from '@/lib/contexts/CompareContext';
 import { useToast } from '@/hooks/use-toast';
+import dynamic from 'next/dynamic';
+
+// Below-the-fold sections are code-split and only mounted as the shopper
+// approaches them (see <Deferred/>). This keeps the first PDP paint light and
+// defers their API calls (reviews, recommendations, look-books) until needed.
+const ReviewsEnhanced = dynamic(() => import('./ReviewsEnhanced').then((m) => m.ReviewsEnhanced), {
+  ssr: false,
+  loading: () => <SectionSkeleton rows={3} />,
+});
+const Recommendations = dynamic(() => import('./Recommendations').then((m) => m.Recommendations), {
+  ssr: false,
+  loading: () => <SectionSkeleton rows={4} />,
+});
+const FrequentlyBoughtTogether = dynamic(() => import('./FrequentlyBoughtTogether').then((m) => m.FrequentlyBoughtTogether), {
+  ssr: false,
+  loading: () => <SectionSkeleton rows={2} />,
+});
+const CompleteTheLook = dynamic(() => import('./CompleteTheLook').then((m) => m.CompleteTheLook), {
+  ssr: false,
+  loading: () => <SectionSkeleton rows={4} />,
+});
+const RecentlyViewed = dynamic(() => import('./RecentlyViewed').then((m) => m.RecentlyViewed), {
+  ssr: false,
+  loading: () => <SectionSkeleton rows={4} />,
+});
+
+function SectionSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-4 py-6">
+      <div className="h-6 w-40 animate-pulse rounded bg-slate-100" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="h-44 animate-pulse rounded-2xl bg-slate-100" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Mounts children only when they are within 200px of the viewport. */
+function Deferred({
+  children,
+  placeholder,
+  minHeight = 260,
+}: {
+  children: React.ReactNode;
+  placeholder: React.ReactNode;
+  minHeight?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (visible) return;
+    const el = ref.current;
+    if (!el) return;
+
+    // Mount when the section is near OR above the fold line. Checking the
+    // position (not just IntersectionObserver) means jumping straight to the
+    // footer still mounts the sections that were skipped over.
+    let done = false;
+    const check = () => {
+      if (done) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight + 200) {
+        done = true;
+        setVisible(true);
+      }
+    };
+
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    const heartbeat = window.setInterval(check, 1200);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+      window.clearInterval(heartbeat);
+    };
+  }, [visible]);
+
+  return <div ref={ref} style={visible ? undefined : { minHeight }}>{visible ? children : placeholder}</div>;
+}
 
 interface ProductDetailClientProps {
   product: IProduct;
@@ -312,7 +390,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-12 pb-24 sm:pb-8">
+    <div className="product-page container mx-auto px-4 py-8 space-y-12 pb-24 sm:pb-8">
       {/* Breadcrumbs: Home / Category / Product */}
       <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
         <Link href="/" className="hover:text-amber-600 font-semibold">Home</Link>
@@ -490,7 +568,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 </span>
               )}
               {discountPercent > 0 && (
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
+                <span className="text-xs font-bold text-[#8f4230] bg-[#b5563a]/10 px-2 py-0.5 rounded-lg">
                   Save {discountPercent}%
                 </span>
               )}
@@ -514,7 +592,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 <button onClick={() => setShowSizeGuide(true)} className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
                   Size Guide 📐
                 </button>
-                <button onClick={() => setShowFindSize(true)} className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline">
+                <button onClick={() => setShowFindSize(true)} className="text-xs font-bold text-[#8f4230] hover:underline">
                   ✨ Find My Size
                 </button>
               </div>
@@ -591,11 +669,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
           {/* Express checkout for returning customers with a saved address */}
           {isCustomer && hasDefaultAddress && !isOutOfStock && (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-center justify-between gap-3">
+            <div className="rounded-2xl border border-[#b5563a]/30 bg-[#b5563a]/5 p-3 flex items-center justify-between gap-3">
               <div className="flex items-start gap-2 min-w-0">
-                <Zap className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                <Zap className="w-4 h-4 text-[#8f4230] mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">Express Checkout available</p>
+                  <p className="text-xs font-extrabold text-[#8f4230]">Express Checkout available</p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                     Skip the address step — pay with your saved default address.
                   </p>
@@ -604,7 +682,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               <Button
                 type="button"
                 onClick={goToExpressCheckout}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shrink-0"
+                className="bg-[#b5563a] hover:bg-[#8f4230] text-[#f7eddd] font-bold text-xs rounded-lg shrink-0"
               >
                 <Zap className="w-3.5 h-3.5 mr-1.5" /> Express
               </Button>
@@ -764,23 +842,33 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
       {/* Reviews Section */}
       <Separator className="my-8" />
-      <ReviewsEnhanced productId={product._id} />
+      <Deferred placeholder={<SectionSkeleton rows={3} />}>
+        <ReviewsEnhanced productId={product._id} />
+      </Deferred>
 
       {/* Recommendations Section */}
       <Separator className="my-8" />
-      <Recommendations productId={product._id} />
+      <Deferred placeholder={<SectionSkeleton rows={4} />}>
+        <Recommendations productId={product._id} />
+      </Deferred>
 
       {/* Frequently Bought Together */}
       <Separator className="my-8" />
-      <FrequentlyBoughtTogether productId={product._id} mainPrice={product.price} mainName={product.name} mainImage={displayImageUrl} />
+      <Deferred placeholder={<SectionSkeleton rows={2} />}>
+        <FrequentlyBoughtTogether productId={product._id} mainPrice={product.price} mainName={product.name} mainImage={displayImageUrl} />
+      </Deferred>
 
       {/* Complete the Look (§12) */}
       <Separator className="my-8" />
-      <CompleteTheLook productId={product._id} />
+      <Deferred placeholder={<SectionSkeleton rows={4} />}>
+        <CompleteTheLook productId={product._id} />
+      </Deferred>
 
       {/* Recently Viewed */}
       <Separator className="my-8" />
-      <RecentlyViewed currentId={product._id} />
+      <Deferred placeholder={<SectionSkeleton rows={4} />}>
+        <RecentlyViewed currentId={product._id} />
+      </Deferred>
 
       {/* Size Guide Modal */}
       <SizeGuideModal open={showSizeGuide} onClose={() => setShowSizeGuide(false)} categoryName={categoryName} chart={(product as any).sizeChart} modelHeight={(product as any).modelHeight} modelSizeWorn={(product as any).modelSizeWorn} />

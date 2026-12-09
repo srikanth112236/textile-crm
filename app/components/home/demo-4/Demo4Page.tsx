@@ -169,7 +169,7 @@ export default function Demo4Page() {
           <Head n="03" title="New arrivals" action="New in" />
           <div data-reveal-group className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {NEW_ARRIVALS.map((p, i) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group relative block">
+              <Link key={p.id} href="/products" className="group relative block">
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#141416]" style={{ clipPath: CLIPS[i % 2] }}>
                   <Image src={p.img} alt={p.name} fill sizes="(max-width: 640px) 50vw, 24vw" className="object-cover transition-transform duration-[1100ms] group-hover:scale-110" />
                   <span className="absolute left-2 top-2 bg-[#08080a]/80 px-2 py-0.5 text-[9px] uppercase tracking-[0.22em] text-[#ccff33]">{p.tag}</span>
@@ -216,7 +216,7 @@ export default function Demo4Page() {
           <Head n="05" title="Best sellers" action="Ranked" />
           <div className="border-t border-white/12">
             {BEST_SELLERS.map((p, i) => (
-              <Link key={p.id} href={`/products/${p.id}`} className="group grid grid-cols-12 items-center gap-3 border-b border-white/12 py-5 transition-colors hover:bg-[#ccff33] hover:text-[#08080a]">
+              <Link key={p.id} href="/products" className="group grid grid-cols-12 items-center gap-3 border-b border-white/12 py-5 transition-colors hover:bg-[#ccff33] hover:text-[#08080a]">
                 <span className="col-span-2 text-3xl leading-none sm:col-span-1" style={display}>0{i + 1}</span>
                 <div className="col-span-2 sm:col-span-1">
                   <div className="relative h-14 w-12 overflow-hidden"><Image src={p.img} alt={p.name} fill sizes="60px" className="object-cover" /></div>
