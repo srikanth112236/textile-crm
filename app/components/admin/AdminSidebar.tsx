@@ -145,13 +145,9 @@ export function AdminSidebar() {
   useEffect(() => {
     (async () => {
       try {
-        const c: Record<string, number> = {};
-        const all = await productsApi.getProducts({ limit: 1 });
-        c.all = all.pagination.total;
-        try { c.draft = (await productsApi.getProducts({ status: 'draft', limit: 1 })).pagination.total; } catch { c.draft = 0; }
-        try { c.lowStock = (await productsApi.getProducts({ lowStock: true, limit: 1 })).pagination.total; } catch { c.lowStock = 0; }
-        try { c.recent = (await productsApi.getProducts({ recent: true, limit: 1 })).pagination.total; } catch { c.recent = 0; }
-        setCounts(c);
+        // One counts call instead of four full listing calls.
+        const counts = await productsApi.getProductCounts();
+        setCounts({ all: counts.all, draft: counts.draft, lowStock: counts.lowStock, recent: counts.recent });
         try { setPendingReviews((await productsApi.getAllReviews('pending', 1, 1)).pagination.total); } catch { setPendingReviews(0); }
       } catch { /* ignore */ }
     })();

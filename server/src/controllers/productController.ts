@@ -36,6 +36,14 @@ export const resolveInstagramMedia = async (req: Request, res: Response): Promis
 };
 
 // Get products with pagination, filters, and search
+// Listing responses omit heavy fields cards never render — this alone cuts a
+// 100-item listing from ~340 KB to a fraction (full docs stay on getProduct).
+const LIST_SELECT_EXCLUDE = '-reviews -description -specifications -sizeChart -shipping -digital -inventory -metadata -brand -identifiers -relatedProducts -variations -costPrice';
+const LIST_PROJECT_EXCLUDE: Record<string, number> = {
+  reviews: 0, description: 0, specifications: 0, sizeChart: 0, shipping: 0, digital: 0,
+  inventory: 0, metadata: 0, brand: 0, identifiers: 0, relatedProducts: 0, variations: 0, costPrice: 0,
+};
+
 export const getProducts = async (req: Request, res: Response): Promise<void> => {
   try {
     const {
@@ -390,7 +398,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
       }
 
       // Add pagination
-      aggregationPipeline.push({ $skip: skip }, { $limit: limitNum });
+      aggregationPipeline.push({ $skip: skip }, { $limit: limitNum }, { $project: LIST_PROJECT_EXCLUDE });
 
       // Add category population
       aggregationPipeline.push({
@@ -461,6 +469,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
         { $sort: { discountPct: order === 'asc' ? 1 : -1 } },
         { $skip: skip },
         { $limit: limitNum },
+        { $project: LIST_PROJECT_EXCLUDE },
         {
           $lookup: {
             from: 'categories',
@@ -481,6 +490,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
       // Regular query for other filters — find + count in parallel
       // (sequential awaits doubled Atlas round-trip latency on every PLP hit).
       const findQuery = Product.find(filter)
+        .select(LIST_SELECT_EXCLUDE)
         .populate('category', 'name slug')
         .sort(sortOptions)
         .skip(skip)
@@ -515,7 +525,7 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
     if (hasTextSearch && total === 0 && searchTokens.length > 0 && preTextFilter) {
       const runRegular = async (f: any): Promise<{ rows: any[]; count: number }> => {
         const [rows, count] = await Promise.all([
-          Product.find(f).populate('category', 'name slug').sort(sortOptions).skip(skip).limit(limitNum).lean(),
+          Product.find(f).select(LIST_SELECT_EXCLUDE).populate('category', 'name slug').sort(sortOptions).skip(skip).limit(limitNum).lean(),
           Product.countDocuments(f),
         ]);
         return { rows, count };
@@ -616,6 +626,33 @@ export const getProducts = async (req: Request, res: Response): Promise<void> =>
     });
   } catch (error: any) {
     console.error('Get products error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Admin sidebar counters in ONE round-trip (was 4 full listing calls + reviews).
+// Definitions mirror getProducts: all = every product, lowStock = stock <= threshold (default 10),
+// recent = created in the last 7 days.
+export const getProductCounts = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const [all, draft, recent] = await Promise.all([
+      Product.countDocuments({}),
+      Product.countDocuments({ status: 'draft' }),
+      Product.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
+    ]);
+    const lowStockRows = await Product.aggregate([
+      { $addFields: { isLowStock: { $lte: ['$stock', { $ifNull: ['$lowStockThreshold', 10] }] } } },
+      { $match: { isLowStock: true } },
+      { $count: 'total' },
+    ]);
+    res.status(200).json({
+      success: true,
+      data: { all, draft, recent, lowStock: lowStockRows[0]?.total || 0 },
+    });
+  } catch (error: any) {
+    console.error('Get product counts error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };

@@ -2,38 +2,37 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://textile-crm-backend.onrender.com';
 
+// Stream backend files through instead of buffering them in memory:
+// response.body is piped straight to the client, so large media and many
+// concurrent viewers don't pile up whole files in the Next server.
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   try {
-    // Await params in Next.js 15+
     const { path } = await params;
-    // Reconstruct the path from the array
     const imagePath = path.join('/');
     const imageUrl = `${API_URL}/${imagePath}`;
 
-    // Fetch the image from the backend
     const response = await fetch(imageUrl);
 
     if (!response.ok) {
       return new NextResponse('Image not found', { status: 404 });
     }
 
-    // Get the image data
-    const imageBuffer = await response.arrayBuffer();
-    const contentType = response.headers.get('content-type') || 'image/jpeg';
+    const headers = new Headers();
+    headers.set('Content-Type', response.headers.get('content-type') || 'image/jpeg');
+    const contentLength = response.headers.get('content-length');
+    if (contentLength) headers.set('Content-Length', contentLength);
+    // Media filenames are stable/versioned — cache hard at browser + CDN.
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
 
-    // Return the image with proper headers
-    return new NextResponse(imageBuffer, {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      },
+    return new NextResponse(response.body, {
+      status: 200,
+      headers,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error proxying image:', error);
-    return new NextResponse('Error loading image', { status: 500 });
+    return new NextResponse(error?.message || 'Error loading image', { status: 500 });
   }
 }
-

@@ -7,6 +7,8 @@ import './config/redis'; // Initialize Redis connection
 import { initializeElasticsearch } from './config/elasticsearch'; // Initialize Elasticsearch connection
 import { helmetMiddleware, corsMiddleware, rateLimitMiddleware, httpsMiddleware } from './middleware/security';
 import { sanitizeInput } from './middleware/validation';
+import compression from 'compression';
+import { responseCacheMiddleware } from './middleware/responseCache';
 import { errorHandler } from './middleware/errorHandler';
 import { initializeSocket } from './config/socket';
 
@@ -38,6 +40,12 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Input sanitization
 app.use(sanitizeInput);
+
+// Gzip/brotli for JSON/HTML/text responses (images/video pass through: already compressed)
+app.use(compression());
+
+// Short-TTL cache for public catalog reads (products listing + categories)
+app.use('/api', responseCacheMiddleware);
 
 // Health check route
 app.get('/api/health', (_req, res) => {
@@ -72,7 +80,10 @@ const uploadsCors = (req: any, res: any, next: any) => {
 };
 // Committed media library (Drive import, lives in git so it survives redeploys):
 // served under the same /uploads/products/mentoos prefix the storefront rewrites.
-app.use('/uploads/products/mentoos', uploadsCors, express.static(path.join(__dirname, '../media-library/mentoos')));
+app.use('/uploads/products/mentoos', uploadsCors, express.static(path.join(__dirname, '../media-library/mentoos'), {
+  // Committed media filenames are stable/versioned — let browsers + CDN cache hard.
+  setHeaders: (res) => { res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); },
+}));
 app.use('/uploads', uploadsCors, express.static(path.join(__dirname, '../uploads')));
 
 // API routes

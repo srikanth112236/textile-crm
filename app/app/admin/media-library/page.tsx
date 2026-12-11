@@ -381,7 +381,7 @@ export default function MediaLibraryPage() {
                           </span>
                         ) : (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={mediaDisplayUrl(a.url)} alt={a.altText || a.filename} className="h-full w-full object-cover" loading="lazy" />
+                          <img src={mediaDisplayUrl(a.thumbUrl || a.url)} alt={a.altText || a.filename} className="h-full w-full object-cover" loading="lazy" />
                         )}
                       </button>
                       <Badge className="absolute top-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-700 shadow-sm capitalize border-0 hover:bg-white/90 pointer-events-none">

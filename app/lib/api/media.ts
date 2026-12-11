@@ -24,6 +24,8 @@ export interface MediaAsset {
   size?: number;
   width?: number;
   height?: number;
+  /** 480px thumbnail when available (grids); falls back to full url. */
+  thumbUrl?: string;
   altText: string;
   source: 'drive' | 'seed' | 'upload';
   driveId?: string;

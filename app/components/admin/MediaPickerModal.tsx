@@ -218,7 +218,7 @@ export default function MediaPickerModal({
                           </span>
                         ) : (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={mediaDisplayUrl(a.url)} alt={a.altText || a.filename} className="h-full w-full object-cover" loading="lazy" />
+                          <img src={mediaDisplayUrl(a.thumbUrl || a.url)} alt={a.altText || a.filename} className="h-full w-full object-cover" loading="lazy" />
                         )}
                         {isSel && (
                           <span className="absolute top-1.5 right-1.5 flex h-5 min-w-5 px-1 items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold shadow-sm">
@@ -256,7 +256,7 @@ export default function MediaPickerModal({
                         <span className="absolute inset-0 flex items-center justify-center bg-slate-900 text-white"><Video className="h-4 w-4" /></span>
                       ) : (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={mediaDisplayUrl(url)} alt="" className="h-full w-full object-cover" />
+                        <img src={mediaDisplayUrl(assets.find((x) => x.url === url)?.thumbUrl || url)} alt="" className="h-full w-full object-cover" />
                       )}
                       <span className="absolute inset-0 bg-black/55 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                         <X className="h-4 w-4" />

@@ -21,7 +21,15 @@ function handleError(res: Response, err: any) {
 
 async function present(asset: any) {
   const usedBy = await getUsage(asset.url);
-  return { ...asset, usedBy, usageCount: usedBy.length };
+  let thumbUrl = asset.url;
+  if (asset.type === 'image') {
+    const stem = asset.filename.replace(/\.[^.]+$/, '');
+    const thumbName = `${stem}-thumb.webp`;
+    if (findPhysicalFile(asset.folder, thumbName)) {
+      thumbUrl = assetUrl(asset.folder, thumbName);
+    }
+  }
+  return { ...asset, thumbUrl, usedBy, usageCount: usedBy.length };
 }
 
 export async function getMediaFolders(_req: Request, res: Response) {

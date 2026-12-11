@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
+    "dev:turbo": "next dev --turbopack -p 3001",
     "build": "next build",
     "build:verify": "node scripts/verifyBuild.js",
     "start": "next start",

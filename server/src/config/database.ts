@@ -46,7 +46,10 @@ export const connectDatabase = async (): Promise<void> => {
     await mongoose.connect(validatedURI, {
       serverSelectionTimeoutMS: 10000, // 10 seconds for Atlas
       socketTimeoutMS: 45000,
-      maxPoolSize: 10,
+      // 50 concurrent queries (was 10 — the first bottleneck under load);
+      // keep total instances x pool under your Atlas connection limit.
+      maxPoolSize: 50,
+      minPoolSize: 5,
     });
     
     isConnected = true;

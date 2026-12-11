@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   getProducts,
+  getProductCounts,
   getProduct,
   createProduct,
   updateProduct,
@@ -39,6 +40,8 @@ const router = express.Router();
 router.get('/', optionalAuthenticate, getProducts);
 router.get('/search', searchProducts);
 router.get('/filters', getProductFilters);
+// Admin counters — must stay above /:id
+router.get('/counts', authenticate, requireAdmin, getProductCounts);
 router.get('/reviews/featured', getFeaturedReviews);
 // Admin media helper must be registered before /:id.
 router.post('/media/instagram/resolve', authenticate, requireAdmin, resolveInstagramMedia);

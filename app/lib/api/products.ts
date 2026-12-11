@@ -48,6 +48,12 @@ export interface ProductResponse {
 }
 
 export const productsApi = {
+  // Admin sidebar counters in one call (all/draft/recent/lowStock)
+  getProductCounts: async (): Promise<{ all: number; draft: number; recent: number; lowStock: number }> => {
+    const response = await apiClient.get('/products/counts');
+    return response.data.data;
+  },
+
   // Get all products with filters
   getProducts: async (filters: ProductFilters = {}): Promise<ProductsResponse> => {
     const params = new URLSearchParams();

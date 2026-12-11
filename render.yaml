@@ -22,7 +22,11 @@ services:
     dockerfilePath: ./backend.Dockerfile
     dockerContext: .
     region: oregon
-    plan: free
+    # Starter (paid): no spin-down/cold starts, guaranteed CPU/RAM.
+    # To scale beyond one instance, increase instances in the dashboard
+    # (Service -> Settings -> Scaling) — the API is stateless (JWT auth);
+    # enable the Redis service below first for socket/rate-limit sharing.
+    plan: starter
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
@@ -124,7 +128,8 @@ services:
     dockerfilePath: ./frontend.Dockerfile
     dockerContext: .
     region: oregon
-    plan: free
+    # Starter (paid): no spin-down/cold starts on the storefront either.
+    plan: starter
     autoDeploy: true
     envVars:
       - key: NODE_ENV
