@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, FolderOpen, Image as ImageIcon, Layers, Search, Video, X } from 'lucide-react';
+import { Check, Image as ImageIcon, Search, Video, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { mediaApi, mediaDisplayUrl, type MediaAsset, type MediaFolder } from '@/lib/api/media';
+import MediaFolderTree from './MediaFolderTree';
 import { cn } from '@/lib/utils';
 
 interface MediaPickerModalProps {
@@ -129,7 +130,7 @@ export default function MediaPickerModal({
           >
             All media
           </button>
-          {folders.map((f) => (
+          {folders.filter((f) => f.depth <= 1).map((f) => (
             <button
               key={f.path || '__root__'}
               type="button"
@@ -139,61 +140,16 @@ export default function MediaPickerModal({
                 folder === f.path ? 'bg-slate-900 text-white border-slate-900 dark:bg-amber-500 dark:text-slate-950 dark:border-amber-500' : ''
               )}
             >
-              {f.path ? f.path : 'Root'}
+              {f.path ? f.name : 'Root'}
             </button>
           ))}
         </div>
 
         <div className="flex flex-1 min-h-0">
           {/* Folder tree */}
-          <div className="w-60 shrink-0 border-r overflow-y-auto p-3 space-y-0.5 hidden sm:block">
+          <div className="w-60 shrink-0 border-r overflow-y-auto p-3 hidden sm:block">
             <p className="px-2.5 pb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Folders</p>
-            <button
-              type="button"
-              onClick={() => setFolder(null)}
-              aria-current={folder === null ? 'page' : undefined}
-              className={cn(
-                'w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors',
-                folder === null
-                  ? 'bg-slate-900 text-white font-semibold shadow-sm dark:bg-amber-500 dark:text-slate-950'
-                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-              )}
-            >
-              <Layers className="h-4 w-4 shrink-0" />
-              <span className="truncate flex-1">All media</span>
-              <span className={cn(
-                'rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums',
-                folder === null ? 'bg-white/20' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-              )}>
-                {totalAssets}
-              </span>
-            </button>
-            {folders.map((f) => (
-              <button
-                key={f.path || '__root__'}
-                type="button"
-                onClick={() => setFolder(f.path)}
-                aria-current={folder === f.path ? 'page' : undefined}
-                className={cn(
-                  'w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors',
-                  folder === f.path
-                    ? 'bg-slate-900 text-white font-semibold shadow-sm dark:bg-amber-500 dark:text-slate-950'
-                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                )}
-                style={{ paddingLeft: `${10 + f.depth * 16}px` }}
-              >
-                <FolderOpen className="h-4 w-4 shrink-0" />
-                <span className="truncate flex-1">{f.path ? f.name : 'Root'}</span>
-                <span className={cn(
-                  'rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums',
-                  folder === f.path ? 'bg-white/20' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                )}>
-                  {f.path === ''
-                    ? f.count
-                    : folders.filter((x) => x.path === f.path || x.path.startsWith(f.path + '/')).reduce((a, x) => a + x.count, 0)}
-                </span>
-              </button>
-            ))}
+            <MediaFolderTree folders={folders} totalAssets={totalAssets} selected={folder} onSelect={setFolder} />
           </div>
 
           {/* Assets */}

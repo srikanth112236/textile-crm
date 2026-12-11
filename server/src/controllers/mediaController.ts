@@ -70,15 +70,30 @@ export async function getMediaAssets(req: Request, res: Response) {
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 48));
 
     const query: any = { hidden: { $ne: true } };
-    // folder semantics: ?all=1 -> every folder; ?folder= (present, may be empty) -> exact folder
-    // (empty = root only); no folder param -> every folder (back-compat).
+    // folder semantics: ?all=1 -> every folder; ?folder= (present) -> that folder AND all
+    // nested subfolders (clicking a parent like "joggers" shows everything under it);
+    // ?folder= (empty) -> root files only; no folder param -> every folder (back-compat).
     const isAll = req.query.all === '1';
     const hasFolder = 'folder' in req.query;
-    if (!isAll && hasFolder) query.folder = folder;
+    if (!isAll && hasFolder) {
+      if (folder) {
+        const prefix = new RegExp('^' + folder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/');
+        query.$or = [{ folder }, { folder: prefix }];
+      } else {
+        query.folder = '';
+      }
+    }
     if (type === 'image' || type === 'video') query.type = type;
     if (search) {
       const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      query.$or = [{ filename: rx }, { folder: rx }, { sku: rx }];
+      const searchClause = { $or: [{ filename: rx }, { folder: rx }, { sku: rx }] };
+      if (query.$or) {
+        const folderClause = { $or: query.$or };
+        delete query.$or;
+        query.$and = [folderClause, searchClause];
+      } else {
+        query.$or = searchClause.$or;
+      }
     }
 
     const total = await MediaAsset.countDocuments(query);

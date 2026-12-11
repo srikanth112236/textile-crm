@@ -15,7 +15,9 @@ import {
   GripVertical,
   ChevronUp,
   ChevronDown,
+  FolderOpen,
 } from 'lucide-react';
+import MediaPickerModal from '@/components/admin/MediaPickerModal';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import {
@@ -197,6 +199,7 @@ export default function VariantImageUpload({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('upload');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sensors = useSensors(
@@ -404,6 +407,11 @@ export default function VariantImageUpload({
 
       {/* Add Images */}
       {variantImages.length < maxImages && (
+        <div className="space-y-3">
+          <Button type="button" variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
+            <FolderOpen className="h-4 w-4 mr-2" />
+            Choose from Media Library
+          </Button>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="upload">
@@ -513,7 +521,19 @@ export default function VariantImageUpload({
             )}
           </TabsContent>
         </Tabs>
+        </div>
       )}
+
+      <MediaPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={(urls) => onImagesChange(urls.slice(0, maxImages))}
+        mode="multiple"
+        accept="image"
+        initialSelected={variantImages}
+        maxCount={maxImages}
+        title="Choose variant images"
+      />
 
       {/* Error Message */}
       {error && (

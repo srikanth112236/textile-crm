@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { uploadApi } from '@/lib/api/upload';
-import { ImagePlus, Loader2, Trash2, UploadCloud } from 'lucide-react';
+import { ImagePlus, Loader2, Trash2, UploadCloud, FolderOpen } from 'lucide-react';
+import MediaPickerModal from '@/components/admin/MediaPickerModal';
 
 interface CategoryImageUploadProps {
   value?: string;
@@ -37,6 +38,7 @@ export default function CategoryImageUpload({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -82,8 +84,19 @@ export default function CategoryImageUpload({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-extrabold uppercase tracking-widest text-slate-500">{label}</label>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setPickerOpen(true)}
+            disabled={disabled || uploading}
+            className="h-7 px-2 text-xs"
+          >
+            <FolderOpen className="h-3.5 w-3.5 mr-1" /> Media Library
+          </Button>
         {value && !uploading && (
           <Button
             type="button"
@@ -96,6 +109,7 @@ export default function CategoryImageUpload({
             <Trash2 className="h-3.5 w-3.5 mr-1" /> Remove
           </Button>
         )}
+        </div>
       </div>
 
       <input
@@ -172,6 +186,16 @@ export default function CategoryImageUpload({
           )}
         </div>
       )}
+
+      <MediaPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onSelect={(urls) => { if (urls[0]) onChange(urls[0]); }}
+        mode="single"
+        accept="image"
+        initialSelected={value ? [value] : []}
+        title="Choose a category image"
+      />
 
       {error && <p className="text-xs font-medium text-red-600">{error}</p>}
     </div>
