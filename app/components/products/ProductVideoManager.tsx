@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Loader2, Upload, Trash2, Video, Link2, Instagram, ExternalLink, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, Upload, Trash2, Video, Link2, Instagram, ExternalLink, CheckCircle2, AlertCircle, FolderOpen } from 'lucide-react';
+import MediaPickerModal from '@/components/admin/MediaPickerModal';
 import { looksLikeInstagram, parseInstagramUrl } from '@/lib/media/instagram';
 
 export interface ProductVideoInfo {
@@ -43,6 +44,7 @@ export default function ProductVideoManager({ videos, onChange }: ProductVideoMa
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState('');
   const draftInstagram = parseInstagramUrl(urlDraft);
   const isInstagram = video?.provider === 'instagram' || Boolean(video?.embedUrl);
@@ -205,6 +207,16 @@ export default function ProductVideoManager({ videos, onChange }: ProductVideoMa
               <Link2 className="h-4 w-4 mr-1.5" />
               Paste URL
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={uploading}
+              onClick={() => setMediaPickerOpen(true)}
+            >
+              <FolderOpen className="h-4 w-4 mr-1.5" />
+              Media Library
+            </Button>
           </div>
           {showUrlInput && (
             <div className="flex gap-2 max-w-xl mx-auto pt-1">
@@ -356,6 +368,19 @@ export default function ProductVideoManager({ videos, onChange }: ProductVideoMa
           </div>
         </div>
       )}
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(urls) => {
+          if (urls[0]) {
+            onChange([{ ...(video || {}), url: urls[0], provider: 'upload', mediaType: 'file', enabled: video?.enabled !== false }]);
+          }
+        }}
+        mode="single"
+        accept="video"
+        initialSelected={video?.url ? [video.url] : []}
+        title="Choose a video from Media Library"
+      />
     </div>
   );
 }

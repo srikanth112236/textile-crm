@@ -4,7 +4,8 @@ import { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Upload, X, Loader2, GripVertical, ChevronUp, ChevronDown, Crop } from 'lucide-react';
+import { Upload, X, Loader2, GripVertical, ChevronUp, ChevronDown, Crop, FolderOpen } from 'lucide-react';
+import MediaPickerModal from '@/components/admin/MediaPickerModal';
 import Image from 'next/image';
 import imageCompression from 'browser-image-compression';
 import {
@@ -253,6 +254,19 @@ export default function ProductImageUpload({
   const [uploadProgress, setUploadProgress] = useState<Record<number, number>>({});
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+
+  const handleMediaSelect = (urls: string[]) => {
+    const existing = new Set(normalizedImages.map((i) => i.url));
+    const room = Math.max(0, maxImages - normalizedImages.length);
+    const toAdd = urls
+      .filter((u) => !existing.has(u))
+      .slice(0, room)
+      .map((url) => ({ url, altText: '' }));
+    if (!toAdd.length) return;
+    const updated = [...normalizedImages, ...toAdd];
+    onImagesChange(supportAltText ? updated : updated.map((img) => img.url));
+  };
   const [imageToCrop, setImageToCrop] = useState<{ file: File; index?: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -550,7 +564,7 @@ export default function ProductImageUpload({
 
       {/* Upload Button */}
       {normalizedImages.length < maxImages && (
-        <div>
+        <div className="flex flex-wrap gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -585,8 +599,26 @@ export default function ProductImageUpload({
               </>
             )}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setMediaPickerOpen(true)}
+          >
+            <FolderOpen className="mr-2 h-4 w-4" />
+            Choose from Media Library
+          </Button>
         </div>
       )}
+
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={handleMediaSelect}
+        mode="multiple"
+        accept="image"
+        initialSelected={normalizedImages.map((i) => i.url)}
+        maxCount={maxImages}
+      />
 
       {/* Crop Modal */}
       {imageToCrop && (

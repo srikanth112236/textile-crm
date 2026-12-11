@@ -32,6 +32,7 @@ import {
   Sparkles,
   Upload,
   Image as ImageIcon,
+  FolderOpen,
   Activity,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +63,7 @@ const sections: NavSection[] = [
         ],
       },
       { title: 'Categories', href: '/admin/categories', icon: FolderTree },
+      { title: 'Media Library', href: '/admin/media-library', icon: FolderOpen },
       { title: 'Media & SEO', href: '/admin/media', icon: ImageIcon },
       { title: 'Tags', href: '/admin/tags', icon: Tag },
       { title: 'Reviews', href: '/admin/reviews', icon: MessageSquare, countKey: 'pendingReviews' },

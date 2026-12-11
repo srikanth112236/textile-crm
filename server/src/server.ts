@@ -54,7 +54,7 @@ app.get('/api/health', (_req, res) => {
 
 // Serve static files for uploads with CORS headers
 import path from 'path';
-app.use('/uploads', (req, res, next) => {
+const uploadsCors = (req: any, res: any, next: any) => {
   // Set CORS headers for static files
   res.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || 'https://textile-crm-frontend.onrender.com');
   res.header('Access-Control-Allow-Credentials', 'true');
@@ -69,12 +69,17 @@ app.use('/uploads', (req, res, next) => {
   }
   
   next();
-}, express.static(path.join(__dirname, '../uploads')));
+};
+// Committed media library (Drive import, lives in git so it survives redeploys):
+// served under the same /uploads/products/mentoos prefix the storefront rewrites.
+app.use('/uploads/products/mentoos', uploadsCors, express.static(path.join(__dirname, '../media-library/mentoos')));
+app.use('/uploads', uploadsCors, express.static(path.join(__dirname, '../uploads')));
 
 // API routes
 import authRoutes from './routes/authRoutes';
 import profileRoutes from './routes/profileRoutes';
 import uploadRoutes from './routes/uploadRoutes';
+import mediaRoutes from './routes/mediaRoutes';
 import productRoutes from './routes/productRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import tagRoutes from './routes/tagRoutes';
@@ -99,6 +104,7 @@ import productImportRoutes from './routes/productImportRoutes';
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/media', mediaRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/tags', tagRoutes);

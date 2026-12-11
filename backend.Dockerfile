@@ -26,6 +26,9 @@ RUN adduser --system --uid 1001 ecomuser
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
+# Committed media library (Drive import): baked into the image so it survives
+# redeploys without a persistent disk. Served at /uploads/products/mentoos.
+COPY --from=builder --chown=ecomuser:nodejs /app/media-library ./media-library
 
 # multer writes uploads here at runtime and the server serves them from
 # /app/uploads. The directory must exist and be writable by the non-root user.

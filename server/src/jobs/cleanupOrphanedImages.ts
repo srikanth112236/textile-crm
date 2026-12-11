@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Product } from '../models/Product';
+import { MediaAsset } from '../models/MediaAsset';
 
 /**
  * Cleanup job to remove orphaned product images from the filesystem
@@ -36,6 +37,13 @@ export async function cleanupOrphanedImages(): Promise<void> {
         });
       }
     });
+
+    // Media-library assets are never orphaned by definition, even before a
+    // product references them (they live nested under uploads/products/mentoos).
+    try {
+      const mediaAssets = await MediaAsset.find({ hidden: { $ne: true } }).select('url').lean();
+      mediaAssets.forEach((a: any) => { if (a.url) usedImagePaths.add(path.basename(a.url)); });
+    } catch { /* media library optional */ }
 
     console.log(`Found ${usedImagePaths.size} images in use`);
 
