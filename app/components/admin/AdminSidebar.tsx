@@ -34,6 +34,7 @@ import {
   Image as ImageIcon,
   FolderOpen,
   Activity,
+  Home,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { productsApi } from '@/lib/api/products';
@@ -64,6 +65,7 @@ const sections: NavSection[] = [
       },
       { title: 'Categories', href: '/admin/categories', icon: FolderTree },
       { title: 'Media Library', href: '/admin/media-library', icon: FolderOpen },
+      { title: 'Home Sections', href: '/admin/merchandising', icon: Home },
       { title: 'Media & SEO', href: '/admin/media', icon: ImageIcon },
       { title: 'Tags', href: '/admin/tags', icon: Tag },
       { title: 'Reviews', href: '/admin/reviews', icon: MessageSquare, countKey: 'pendingReviews' },
