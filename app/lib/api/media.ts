@@ -56,22 +56,25 @@ export function mediaDisplayUrl(url: string): string {
 }
 
 export const mediaApi = {
-  async getFolders(): Promise<{ folders: MediaFolder[]; totalAssets: number; typeCounts?: { image: number; video: number } }> {
+  async getFolders(): Promise<{ folders: MediaFolder[]; totalAssets: number; typeCounts?: { image: number; video: number }; trashedCount?: number }> {
     const res = await apiClient.get('/media/folders');
     return res.data;
   },
 
   async getAssets(params: {
-    /** Exact folder path; '' = root only. Omit/`all:true` = every folder. */
+    /** Folder (subtree contents); '' = root only. Omit/`all:true` = every folder. */
     folder?: string;
     all?: boolean;
+    /** true = trash only (soft-deleted assets). */
+    trash?: boolean;
     type?: 'image' | 'video';
     search?: string;
     page?: number;
     limit?: number;
   } = {}): Promise<MediaListResponse> {
     const query: Record<string, string | number> = {};
-    if (params.all) query.all = '1';
+    if (params.trash) query.trash = '1';
+    else if (params.all) query.all = '1';
     else if (params.folder !== undefined) query.folder = params.folder;
     if (params.type) query.type = params.type;
     if (params.search) query.search = params.search;
@@ -105,11 +108,28 @@ export const mediaApi = {
     return res.data.asset;
   },
 
+  /** Default: move to trash (soft-hide, restorable). permanent:true deletes file + row. */
   async deleteAsset(
     id: string,
-    force = false
-  ): Promise<{ deleted?: boolean; hidden?: boolean; usedBy?: MediaUsage[] }> {
-    const res = await apiClient.delete(`/media/${id}`, { params: force ? { force: '1' } : {} });
+    opts: { permanent?: boolean; force?: boolean } = {}
+  ): Promise<{ deleted?: boolean; trashed?: boolean; hidden?: boolean; usedBy?: MediaUsage[] }> {
+    const params: Record<string, string> = {};
+    if (opts.permanent) params.permanent = '1';
+    if (opts.force) params.force = '1';
+    const res = await apiClient.delete(`/media/${id}`, { params });
+    return res.data;
+  },
+
+  async restoreAsset(id: string): Promise<MediaAsset> {
+    const res = await apiClient.post(`/media/${id}/restore`, {});
+    return res.data.asset;
+  },
+
+  async bulkDelete(
+    ids: string[],
+    opts: { permanent?: boolean; force?: boolean; restore?: boolean } = {}
+  ): Promise<{ trashed: string[]; deleted: string[]; restored: string[]; skipped: Array<{ id: string; reason: string }> }> {
+    const res = await apiClient.post('/media/bulk/delete', { ids, ...opts });
     return res.data;
   },
 

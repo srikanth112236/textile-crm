@@ -3,8 +3,8 @@ import multer from 'multer';
 import { authenticate } from '../middleware/auth';
 import { requireAdmin } from '../middleware/rbac';
 import {
-  createMediaFolder, deleteMediaAsset, getMediaAssets, getMediaFolders,
-  syncMediaLibrary, updateMediaAsset, uploadMediaAssets,
+  bulkDeleteMediaAssets, createMediaFolder, deleteMediaAsset, getMediaAssets, getMediaFolders,
+  restoreMediaAsset, syncMediaLibrary, updateMediaAsset, uploadMediaAssets,
 } from '../controllers/mediaController';
 import { IMAGE_EXTS, VIDEO_EXTS } from '../services/mediaService';
 
@@ -29,6 +29,8 @@ router.get('/', getMediaAssets);
 router.post('/sync', syncMediaLibrary);
 router.post('/folders', createMediaFolder);
 router.post('/upload', upload.array('files', 20), uploadMediaAssets);
+router.post('/bulk/delete', bulkDeleteMediaAssets);
+router.post('/:id/restore', restoreMediaAsset);
 router.patch('/:id', updateMediaAsset);
 router.delete('/:id', deleteMediaAsset);
 

@@ -107,6 +107,8 @@ function walk(root: string, rootName: 'seed' | 'runtime', dir: string, out: Phys
     if (entry.isDirectory()) {
       walk(root, rootName, full, out);
     } else if (entry.isFile()) {
+      // Generated 480px derivatives (*-thumb.webp) are not library assets.
+      if (entry.name.endsWith('-thumb.webp')) continue;
       const ext = path.extname(entry.name).toLowerCase();
       if (![...IMAGE_EXTS, ...VIDEO_EXTS].includes(ext)) continue;
       const folder = path.relative(root, path.dirname(full)).split(path.sep).join('/');
@@ -228,12 +230,17 @@ export async function syncMedia(): Promise<{ scanned: number; created: number; u
     }
   }
 
+  // Derivative rows from older syncs are purged outright (files stay; they are not assets).
+  await MediaAsset.deleteMany({ filename: /-thumb\.webp$/ });
+
   // Assets whose files vanished (e.g. seed reverted on redeploy) become hidden, not deleted,
   // so product references can be detected/repaired instead of silently breaking.
-  const stale = await MediaAsset.find({ hidden: { $ne: true } }).select('url').lean();
+  const stale = await MediaAsset.find({ hidden: { $ne: true } }).select('url filename').lean();
   let missing = 0;
   for (const a of stale) {
-    if (!seenUrls.has(a.url)) {
+    if (a.filename?.endsWith('-thumb.webp')) {
+      await MediaAsset.deleteOne({ _id: a._id });
+    } else if (!seenUrls.has(a.url)) {
       await MediaAsset.updateOne({ _id: a._id }, { $set: { hidden: true } });
       missing++;
     }

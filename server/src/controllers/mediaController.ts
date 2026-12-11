@@ -62,8 +62,9 @@ export async function getMediaFolders(_req: Request, res: Response) {
     for (const a of typed) {
       if (a.type === 'image' || a.type === 'video') typeCounts[a.type]++;
     }
+    const trashedCount = await MediaAsset.countDocuments({ hidden: true });
 
-    return res.json({ success: true, folders, totalAssets: assets.length, typeCounts });
+    return res.json({ success: true, folders, totalAssets: assets.length, typeCounts, trashedCount });
   } catch (err) {
     return handleError(res, err);
   }
@@ -77,7 +78,7 @@ export async function getMediaAssets(req: Request, res: Response) {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 48));
 
-    const query: any = { hidden: { $ne: true } };
+    const query: any = req.query.trash === '1' ? { hidden: true } : { hidden: { $ne: true } };
     // folder semantics: ?all=1 -> every folder; ?folder= (present) -> that folder AND all
     // nested subfolders (clicking a parent like "joggers" shows everything under it);
     // ?folder= (empty) -> root files only; no folder param -> every folder (back-compat).
@@ -219,38 +220,101 @@ export async function updateMediaAsset(req: Request, res: Response) {
   }
 }
 
+async function hardDeleteAsset(asset: any, force: boolean): Promise<{ removed: boolean; hidden?: boolean }> {
+  const usedBy = await getUsage(asset.url);
+  if (usedBy.length && !force) {
+    throw new MediaError(`This media is used by ${usedBy.length} product(s). Remove it from those products first, or retry with force.`, 409);
+  }
+  if (usedBy.length && force) await unlinkFromProducts(asset.url);
+
+  const { folder, filename } = folderFromUrl(asset.url);
+  const physical = findPhysicalFile(folder, filename);
+  if (physical) {
+    try {
+      fs.unlinkSync(physical.path);
+    } catch {
+      // Read-only seed file in production: soft-hide instead of deleting the row.
+      asset.hidden = true;
+      await asset.save();
+      return { removed: false, hidden: true };
+    }
+  }
+  await MediaAsset.deleteOne({ _id: asset._id });
+  return { removed: true };
+}
+
 export async function deleteMediaAsset(req: Request, res: Response) {
   try {
     const asset = await MediaAsset.findById(req.params.id);
     if (!asset) return res.status(404).json({ success: false, error: 'Media asset not found.' });
 
-    const force = req.query.force === '1' || req.query.force === 'true';
-    const usedBy = await getUsage(asset.url);
-    if (usedBy.length && !force) {
-      return res.status(409).json({
-        success: false,
-        error: `This media is used by ${usedBy.length} product(s). Remove it from those products first, or retry with force.`,
-        usedBy,
-      });
+    const permanent = req.query.permanent === '1' || req.query.permanent === 'true';
+    if (!permanent) {
+      // Default: move to trash (soft-hide). File stays on disk, products keep working,
+      // and the asset can be restored from the Trash view.
+      asset.hidden = true;
+      await asset.save();
+      return res.json({ success: true, trashed: true });
     }
-    if (usedBy.length && force) await unlinkFromProducts(asset.url);
 
-    const { folder, filename } = folderFromUrl(asset.url);
-    const physical = findPhysicalFile(folder, filename);
-    let fileRemoved = false;
-    if (physical) {
+    const force = req.query.force === '1' || req.query.force === 'true';
+    const result = await hardDeleteAsset(asset, force);
+    return res.json({ success: true, deleted: result.removed, hidden: result.hidden || false, fileRemoved: result.removed });
+  } catch (err) {
+    return handleError(res, err);
+  }
+}
+
+export async function restoreMediaAsset(req: Request, res: Response) {
+  try {
+    const asset = await MediaAsset.findById(req.params.id);
+    if (!asset) return res.status(404).json({ success: false, error: 'Media asset not found.' });
+    asset.hidden = false;
+    await asset.save();
+    return res.json({ success: true, asset: await present(asset.toJSON()) });
+  } catch (err) {
+    return handleError(res, err);
+  }
+}
+
+export async function bulkDeleteMediaAssets(req: Request, res: Response) {
+  try {
+    const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const permanent = req.body?.permanent === true;
+    const force = req.body?.force === true;
+    if (!ids.length) throw new MediaError('No asset ids provided.');
+
+    const trashed: string[] = [];
+    const deleted: string[] = [];
+    const restored: string[] = [];
+    const skipped: Array<{ id: string; reason: string }> = [];
+
+    for (const id of ids) {
+      const asset = await MediaAsset.findById(id);
+      if (!asset) {
+        skipped.push({ id, reason: 'not found' });
+        continue;
+      }
       try {
-        fs.unlinkSync(physical.path);
-        fileRemoved = true;
-      } catch {
-        // Read-only seed file in production: soft-hide instead of deleting the row.
-        asset.hidden = true;
-        await asset.save();
-        return res.json({ success: true, hidden: true, message: 'File is read-only in this environment; asset hidden from the library.' });
+        if (req.body?.restore === true) {
+          asset.hidden = false;
+          await asset.save();
+          restored.push(id);
+        } else if (!permanent) {
+          asset.hidden = true;
+          await asset.save();
+          trashed.push(id);
+        } else {
+          const result = await hardDeleteAsset(asset, force);
+          if (result.removed) deleted.push(id);
+          else trashed.push(id);
+        }
+      } catch (e: any) {
+        skipped.push({ id, reason: e?.message || 'failed' });
       }
     }
-    await MediaAsset.deleteOne({ _id: asset._id });
-    return res.json({ success: true, deleted: true, fileRemoved });
+
+    return res.json({ success: true, trashed, deleted, restored, skipped });
   } catch (err) {
     return handleError(res, err);
   }
