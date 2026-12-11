@@ -49,7 +49,13 @@ export async function getMediaFolders(_req: Request, res: Response) {
         count: counts.get(folder) || 0,
       }));
 
-    return res.json({ success: true, folders, totalAssets: assets.length });
+    const typeCounts = { image: 0, video: 0 };
+    const typed = await MediaAsset.find({ hidden: { $ne: true } }).select('type').lean();
+    for (const a of typed) {
+      if (a.type === 'image' || a.type === 'video') typeCounts[a.type]++;
+    }
+
+    return res.json({ success: true, folders, totalAssets: assets.length, typeCounts });
   } catch (err) {
     return handleError(res, err);
   }
@@ -64,7 +70,11 @@ export async function getMediaAssets(req: Request, res: Response) {
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 48));
 
     const query: any = { hidden: { $ne: true } };
-    if (folder) query.folder = folder;
+    // folder semantics: ?all=1 -> every folder; ?folder= (present, may be empty) -> exact folder
+    // (empty = root only); no folder param -> every folder (back-compat).
+    const isAll = req.query.all === '1';
+    const hasFolder = 'folder' in req.query;
+    if (!isAll && hasFolder) query.folder = folder;
     if (type === 'image' || type === 'video') query.type = type;
     if (search) {
       const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

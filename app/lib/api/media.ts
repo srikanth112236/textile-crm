@@ -54,19 +54,28 @@ export function mediaDisplayUrl(url: string): string {
 }
 
 export const mediaApi = {
-  async getFolders(): Promise<{ folders: MediaFolder[]; totalAssets: number }> {
+  async getFolders(): Promise<{ folders: MediaFolder[]; totalAssets: number; typeCounts?: { image: number; video: number } }> {
     const res = await apiClient.get('/media/folders');
     return res.data;
   },
 
   async getAssets(params: {
+    /** Exact folder path; '' = root only. Omit/`all:true` = every folder. */
     folder?: string;
+    all?: boolean;
     type?: 'image' | 'video';
     search?: string;
     page?: number;
     limit?: number;
   } = {}): Promise<MediaListResponse> {
-    const res = await apiClient.get('/media', { params });
+    const query: Record<string, string | number> = {};
+    if (params.all) query.all = '1';
+    else if (params.folder !== undefined) query.folder = params.folder;
+    if (params.type) query.type = params.type;
+    if (params.search) query.search = params.search;
+    if (params.page) query.page = params.page;
+    if (params.limit) query.limit = params.limit;
+    const res = await apiClient.get('/media', { params: query });
     return res.data;
   },
 
