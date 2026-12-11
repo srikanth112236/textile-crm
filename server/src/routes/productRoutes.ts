@@ -2,6 +2,8 @@ import express from 'express';
 import {
   getProducts,
   getProductCounts,
+  getMerchandising,
+  updateMerchandising,
   getProduct,
   createProduct,
   updateProduct,
@@ -42,6 +44,9 @@ router.get('/search', searchProducts);
 router.get('/filters', getProductFilters);
 // Admin counters — must stay above /:id
 router.get('/counts', authenticate, requireAdmin, getProductCounts);
+// Homepage merchandising sections — must stay above /:id (GET and PUT)
+router.get('/merchandising', authenticate, requireAdmin, getMerchandising);
+router.put('/merchandising', authenticate, requireAdmin, updateMerchandising);
 router.get('/reviews/featured', getFeaturedReviews);
 // Admin media helper must be registered before /:id.
 router.post('/media/instagram/resolve', authenticate, requireAdmin, resolveInstagramMedia);

@@ -47,7 +47,30 @@ export interface ProductResponse {
   message?: string;
 }
 
+export interface MerchandisingSections {
+  trending: IProduct[];
+  bestsellers: IProduct[];
+  newArrivals: IProduct[];
+  /** Newest active products (storefront fallback when nothing is pinned). */
+  newArrivalsDerived: IProduct[];
+}
+
 export const productsApi = {
+  // Homepage merchandising sections (badges + homeRank order)
+  getMerchandising: async (): Promise<MerchandisingSections> => {
+    const response = await apiClient.get('/products/merchandising');
+    return response.data.data;
+  },
+
+  updateMerchandising: async (sections: {
+    trending?: string[];
+    bestsellers?: string[];
+    newArrivals?: string[];
+  }): Promise<MerchandisingSections> => {
+    const response = await apiClient.put('/products/merchandising', sections);
+    return response.data.data;
+  },
+
   // Admin sidebar counters in one call (all/draft/recent/lowStock)
   getProductCounts: async (): Promise<{ all: number; draft: number; recent: number; lowStock: number }> => {
     const response = await apiClient.get('/products/counts');

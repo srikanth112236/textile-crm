@@ -310,6 +310,12 @@ export interface IProduct extends Document {
   modelHeight?: string; // e.g. 6'0"
   modelSizeWorn?: string; // e.g. L
   badges?: string[]; // admin badges: bestseller, trending, limited (new/sale auto-derived)
+  /** Homepage section ordering (1 = first). Set via merchandising API/admin page. */
+  homeRank?: {
+    trending?: number;
+    bestseller?: number;
+    newArrival?: number;
+  };
   condition?: 'new' | 'refurbished' | 'used' | 'like_new';
   warranty?: string;
   
@@ -741,6 +747,12 @@ const ProductSchema = new Schema<IProduct>(
     modelHeight: { type: String, trim: true, maxlength: 20 },
     modelSizeWorn: { type: String, trim: true, maxlength: 10 },
     badges: { type: [String], enum: ['bestseller', 'trending', 'limited', 'new', 'sale'], default: [] },
+    // Homepage section order (lower = earlier). Absent = unordered (falls back to createdAt).
+    homeRank: {
+      trending: { type: Number },
+      bestseller: { type: Number },
+      newArrival: { type: Number },
+    },
     condition: { type: String, enum: ['new', 'refurbished', 'used', 'like_new'], default: 'new' },
     warranty: { type: String, trim: true },
     
@@ -892,6 +904,9 @@ ProductSchema.pre('save', function (next) {
 
 ProductSchema.index({ name: 'text', description: 'text', shortDescription: 'text' });
 ProductSchema.index({ category: 1 });
+ProductSchema.index({ badges: 1, 'homeRank.trending': 1 });
+ProductSchema.index({ badges: 1, 'homeRank.bestseller': 1 });
+ProductSchema.index({ badges: 1, 'homeRank.newArrival': 1 });
 ProductSchema.index({ sku: 1 });
 ProductSchema.index({ status: 1 });
 ProductSchema.index({ price: 1 });

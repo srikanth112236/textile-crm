@@ -657,6 +657,127 @@ export const getProductCounts = async (_req: Request, res: Response): Promise<vo
   }
 };
 
+// ---------- Homepage merchandising (Phase A) ----------
+// Section rules: Trending = badge 'trending', Best Sellers = 'bestseller',
+// New Arrivals = badge 'new' (pinned) with newest-active fallback on the
+// storefront. Order inside a section = homeRank.<field> ascending (1 = first);
+// unranked products follow, newest first.
+const MERCH_SECTIONS = [
+  { key: 'trending', badge: 'trending', rankField: 'trending' },
+  { key: 'bestsellers', badge: 'bestseller', rankField: 'bestseller' },
+  { key: 'newArrivals', badge: 'new', rankField: 'newArrival' },
+] as const;
+
+const MERCH_MAX_PER_SECTION = 24;
+
+function sortRanked(docs: any[], rankField: string): any[] {
+  const rankOf = (d: any) => {
+    const r = d.homeRank?.[rankField];
+    return typeof r === 'number' ? r : Number.POSITIVE_INFINITY;
+  };
+  return [...docs].sort((a, b) => {
+    const ra = rankOf(a);
+    const rb = rankOf(b);
+    if (ra !== rb) return ra - rb;
+    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return tb - ta;
+  });
+}
+
+async function loadMerchandising() {
+  const lightSelect = 'name sku price compareAtPrice status stock images badges homeRank category createdAt averageRating totalReviews';
+  const out: Record<string, any[]> = {};
+  for (const section of MERCH_SECTIONS) {
+    const docs = await Product.find({ badges: section.badge })
+      .select(lightSelect)
+      .populate('category', 'name slug')
+      .lean();
+    out[section.key] = sortRanked(docs, section.rankField);
+  }
+  // Derived New Arrivals preview: newest active products (storefront fallback).
+  out.newArrivalsDerived = await Product.find({ status: 'active' })
+    .select(lightSelect)
+    .populate('category', 'name slug')
+    .sort({ createdAt: -1 })
+    .limit(8)
+    .lean();
+  return out;
+}
+
+export const getMerchandising = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const data = await loadMerchandising();
+    res.status(200).json({ success: true, data });
+  } catch (error: any) {
+    console.error('Get merchandising error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const updateMerchandising = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const body = req.body || {};
+    const touched: string[] = [];
+
+    for (const section of MERCH_SECTIONS) {
+      if (!(section.key in body)) continue;
+      const list = body[section.key];
+      if (!Array.isArray(list) || list.some((id) => typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id))) {
+        res.status(400).json({ error: `${section.key} must be an array of product ids.` });
+        return;
+      }
+      const orderedIds = [...new Set(list)] as string[];
+      if (orderedIds.length > MERCH_MAX_PER_SECTION) {
+        res.status(400).json({ error: `${section.key} allows at most ${MERCH_MAX_PER_SECTION} products.` });
+        return;
+      }
+      const found = orderedIds.length
+        ? await Product.find({ _id: { $in: orderedIds } }).select('_id').lean()
+        : [];
+      if (found.length !== orderedIds.length) {
+        res.status(400).json({ error: `${section.key} contains a product id that does not exist.` });
+        return;
+      }
+
+      // Remove badge/rank from products no longer in this section.
+      const stale = await Product.find({ badges: section.badge, _id: { $nin: orderedIds } });
+      for (const doc of stale) {
+        doc.badges = (doc.badges || []).filter((b: string) => b !== section.badge);
+        if (doc.homeRank) (doc.homeRank as any)[section.rankField] = undefined;
+        doc.markModified('badges');
+        doc.markModified('homeRank');
+        await doc.save();
+      }
+
+      // Apply badge + rank in the given order.
+      for (let i = 0; i < orderedIds.length; i++) {
+        const doc = await Product.findById(orderedIds[i]);
+        if (!doc) continue;
+        const badges = new Set<string>(doc.badges || []);
+        badges.add(section.badge);
+        doc.badges = [...badges];
+        if (!doc.homeRank) (doc as any).homeRank = {};
+        (doc.homeRank as any)[section.rankField] = i + 1;
+        doc.markModified('badges');
+        doc.markModified('homeRank');
+        await doc.save();
+      }
+      touched.push(section.key);
+    }
+
+    const data = await loadMerchandising();
+    res.status(200).json({ success: true, updated: touched, data });
+  } catch (error: any) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    console.error('Update merchandising error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // Get single product
 // Phase 8: Also tracks product view for recommendations
 export const getProduct = async (req: Request, res: Response): Promise<void> => {

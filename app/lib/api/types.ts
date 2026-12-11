@@ -206,6 +206,7 @@ export interface IProduct {
   modelHeight?: string;
   modelSizeWorn?: string;
   badges?: string[];
+  homeRank?: { trending?: number; bestseller?: number; newArrival?: number };
   condition?: 'new' | 'refurbished' | 'used' | 'like_new';
   warranty?: string;
   
