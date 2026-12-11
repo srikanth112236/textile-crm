@@ -99,7 +99,10 @@ export function Footer() {
               </li>
               <li className="flex items-start space-x-3">
                 <Phone className="h-4 w-4 mt-0.5 text-muted-foreground" />
-                <span className="text-muted-foreground">WhatsApp support · Track order with order no + mobile</span>
+                <span className="text-muted-foreground">
+                  <a href="tel:+918217643770" className="hover:text-primary">+91 82176 43770</a>
+                  {' '}· WhatsApp support · Track order with order no + mobile
+                </span>
               </li>
               <li className="flex items-start space-x-3">
                 <MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" />

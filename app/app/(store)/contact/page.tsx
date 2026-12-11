@@ -22,7 +22,7 @@ export default function ContactPage() {
         {
           heading: 'WhatsApp',
           body: [
-            'For quick order updates and exchange requests, message us on WhatsApp at +91 98765 43210 during support hours (Mon–Sat, 10:00–18:00 IST).',
+            'For quick order updates and exchange requests, message us on WhatsApp at +91 82176 43770 during support hours (Mon–Sat, 10:00–18:00 IST).',
           ],
         },
         {
