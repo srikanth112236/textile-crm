@@ -18,8 +18,8 @@ export type DemoProduct = {
   reviews: number;
 };
 
-export type DemoCategory = { name: string; count: string; img: string };
-export type DemoLook = { title: string; note: string; img: string; pieces: string[] };
+export type DemoCategory = { name: string; count: string; img: string; slug?: string };
+export type DemoLook = { title: string; note: string; img: string; pieces: string[]; productIds?: string[] };
 export type DemoReview = { name: string; city: string; text: string; rating: number };
 export type DemoUgc = { handle: string; caption: string; img: string; views: string };
 export type DemoSocial = { img: string; likes: string; caption: string };

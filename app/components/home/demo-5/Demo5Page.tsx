@@ -18,10 +18,15 @@ import { EASE_OUT, useDemoScroll } from '@/components/home/demo-shared/useDemoSc
   SOCIAL,
   TRENDING as MOCK_TRENDING,
   TRUST,
-  UGC,
+  UGC as MOCK_UGC,
+  type DemoCategory,
   type DemoLook,
+  type DemoOffer,
   type DemoProduct,
+  type DemoReview,
+  type DemoUgc,
 } from '@/components/home/demo-shared/demoContent';
+import { addItemToCart } from '@/lib/api/cart';
 import { cinzel, outfit } from './fonts';
 import { Demo5Header } from './Demo5Header';
 
@@ -31,7 +36,7 @@ const display = { fontFamily: 'var(--font-cinzel)' } as const;
 // Instagram runs 6-up on desktop; two extra posts give the rail a real slide.
 const SOCIAL_RAIL = [
   ...SOCIAL,
-  { img: UGC[3].img, likes: '1.5K', caption: 'Harvest fitting day' },
+  { img: MOCK_UGC[3].img, likes: '1.5K', caption: 'Harvest fitting day' },
   { img: MOCK_LOOKS[1].img, likes: '2.1K', caption: 'Behind the seams' },
 ];
 
@@ -113,26 +118,66 @@ export default function Demo5Page({
   bestSellers,
   newArrivals,
   looks,
+  categories,
+  fits,
+  reviews,
+  ugc,
+  offers,
 }: {
   trending?: DemoProduct[];
   bestSellers?: DemoProduct[];
   newArrivals?: DemoProduct[];
   looks?: DemoLook[];
+  categories?: DemoCategory[];
+  fits?: Array<{ name: string; note: string; img: string }>;
+  reviews?: DemoReview[];
+  ugc?: DemoUgc[];
+  offers?: DemoOffer[];
 } = {}) {
   const scope = useRef<HTMLDivElement>(null);
   const [review, setReview] = useState(0);
+  const [addingLook, setAddingLook] = useState<string | null>(null);
+  const [addedLook, setAddedLook] = useState<string | null>(null);
   useDemoScroll(scope);
+
+  const addLookPieces = async (look: DemoLook) => {
+    if (!look.productIds?.length) return;
+    setAddingLook(look.title);
+    try {
+      for (const pid of look.productIds) {
+        await addItemToCart({ productId: pid, quantity: 1 });
+      }
+      setAddedLook(look.title);
+      window.setTimeout(() => setAddedLook((cur) => (cur === look.title ? null : cur)), 3000);
+    } catch {
+      // Cart errors surface in the cart drawer on next open; keep the page calm.
+    } finally {
+      setAddingLook(null);
+    }
+  };
 
   // Real DB sections when available; demo content only as empty-state fallback.
   const effectiveTrending = trending?.length ? trending : MOCK_TRENDING;
   const effectiveBestSellers = bestSellers?.length ? bestSellers : MOCK_BEST_SELLERS;
   const effectiveNewArrivals = newArrivals?.length ? newArrivals : MOCK_NEW_ARRIVALS;
   const effectiveLooks = looks?.length ? looks : MOCK_LOOKS;
-  // Best-seller rail runs 5-up: fill with trending pieces (ranked No. 6, 7…) so it can slide.
+  // Best-seller rail runs 5-up: fill with trending pieces (ranked next) so it can slide.
   const BEST_RAIL = [
     ...effectiveBestSellers,
     ...effectiveTrending.slice(0, 2).map((p, i) => ({ ...p, tag: `No. ${effectiveBestSellers.length + i + 1}` })),
   ];
+  const effectiveCategories = categories?.length ? categories : CATEGORIES;
+  const effectiveFits = fits?.length ? fits : FITS;
+  const effectiveReviews = reviews?.length ? reviews : REVIEWS;
+  const effectiveUgc = ugc?.length ? ugc : MOCK_UGC;
+  const effectiveOffers = offers?.length ? offers : OFFERS;
+  const safeReview = Math.min(review, effectiveReviews.length - 1);
+  const effectiveSocial = ugc?.length
+    ? [
+        ...ugc.slice(0, 6).map((u) => ({ img: u.img, likes: u.views, caption: u.caption || u.handle })),
+        ...SOCIAL_RAIL,
+      ].filter((v, i, a) => a.findIndex((x) => x.img === v.img) === i).slice(0, 6)
+    : SOCIAL_RAIL;
 
   useEffect(() => {
     const el = scope.current;
@@ -235,10 +280,10 @@ export default function Demo5Page({
         <div className="mx-auto max-w-[1440px]">
           <Head n="02" title="Shop by category" action="All categories" />
           <Rail label="Categories">
-            {CATEGORIES.map((c) => (
+            {effectiveCategories.map((c) => (
               <Link
                 key={c.name}
-                href="/products"
+                href={c.slug ? `/categories/${c.slug}` : '/products'}
                 className="group w-[72%] shrink-0 snap-start sm:w-[38%] md:w-[30%] lg:w-[calc((100%_-_3.75rem)/4)]"
               >
                 <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[#e5d3ba]">
@@ -337,8 +382,8 @@ export default function Demo5Page({
         <div className="mx-auto max-w-[1440px]">
           <Head n="06" title="Shop by fit" />
           <div data-reveal-group className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-            {FITS.map((f, i) => (
-              <Link key={f.name} href="/products" className="group">
+            {effectiveFits.map((f, i) => (
+              <Link key={f.name} href={`/products?fit=${encodeURIComponent(f.name)}`} className="group">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e5d3ba]">
                   <Image src={f.img} alt={f.name} fill sizes="(max-width: 640px) 50vw, 24vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#33251c]/45 via-transparent to-transparent" />
@@ -369,6 +414,22 @@ export default function Demo5Page({
                     <li key={piece} className="text-[9px] uppercase tracking-[0.18em] text-[#33251c]/40">{piece}</li>
                   ))}
                 </ul>
+                {!!l.productIds?.length && (
+                  addedLook === l.title ? (
+                    <Link href="/cart" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#33251c] px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] text-[#f7eddd] hover:bg-[#b5563a]">
+                      Added — view bag <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => addLookPieces(l)}
+                      disabled={addingLook === l.title}
+                      className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#b5563a] px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] text-[#f7eddd] transition-colors hover:bg-[#8f4230] disabled:opacity-60"
+                    >
+                      {addingLook === l.title ? 'Adding…' : 'Add all pieces'}
+                    </button>
+                  )
+                )}
               </article>
             ))}
           </div>
@@ -381,7 +442,7 @@ export default function Demo5Page({
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-lg bg-[#e5d3ba] lg:sticky lg:top-24">
               <div className="relative aspect-[4/5]">
-                <Image src={CATEGORIES[1].img} alt="Linen detail" fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
+                <Image src={effectiveCategories[1]?.img || CATEGORIES[1].img} alt="Linen detail" fill sizes="(max-width: 1024px) 100vw, 40vw" className="object-cover" />
               </div>
             </div>
           </div>
@@ -410,13 +471,13 @@ export default function Demo5Page({
           <div className="relative mt-7 min-h-[9rem]">
             <AnimatePresence mode="wait">
               <motion.blockquote key={review} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.55, ease: EASE_OUT }}>
-                <p className="text-[clamp(1.2rem,2.7vw,1.9rem)] leading-[1.45]">“{REVIEWS[review].text}”</p>
-                <footer className="mt-6 text-[9px] uppercase tracking-[0.3em] opacity-70">{REVIEWS[review].name} — {REVIEWS[review].city}</footer>
+                <p className="text-[clamp(1.2rem,2.7vw,1.9rem)] leading-[1.45]">“{effectiveReviews[safeReview].text}”</p>
+                <footer className="mt-6 text-[9px] uppercase tracking-[0.3em] opacity-70">{effectiveReviews[safeReview].name} — {effectiveReviews[safeReview].city}</footer>
               </motion.blockquote>
             </AnimatePresence>
           </div>
           <div className="mt-5 flex justify-center gap-2">
-            {REVIEWS.map((r, i) => (
+            {effectiveReviews.map((r, i) => (
               <button key={r.name} type="button" aria-label={`Review ${i + 1}`} onClick={() => setReview(i)} className={`h-1.5 rounded-full transition-all ${i === review ? 'w-8 bg-[#f7eddd]' : 'w-3 bg-[#f7eddd]/40'}`} />
             ))}
           </div>
@@ -426,10 +487,10 @@ export default function Demo5Page({
       {/* ── 8. UGC / CUSTOMER VIDEOS ─────────────────────────────── */}
       <section className="px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1440px]">
-          <Head n="08" title="Worn by you" action="Tag @mentoos" />
+          <Head n="09" title="Worn by you" action="Tag @mentoos" />
           <div data-reveal-group className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-            {UGC.map((u) => (
-              <div key={u.handle} className="group relative overflow-hidden rounded-lg bg-[#e5d3ba]">
+            {effectiveUgc.map((u, i) => (
+              <div key={`${u.handle}-${i}`} className="group relative overflow-hidden rounded-lg bg-[#e5d3ba]">
                 <div className="relative aspect-[3/4]">
                   <Image src={u.img} alt={u.caption} fill sizes="(max-width: 640px) 50vw, 24vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#33251c]/55 via-transparent to-transparent" />
@@ -448,9 +509,9 @@ export default function Demo5Page({
       {/* ── 9. INSTAGRAM / SOCIAL (rail, 6-up) ───────────────────── */}
       <section className="border-y border-[#33251c]/10 bg-[#eee0cc] px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1440px]">
-          <Head n="09" title="@mentoos on Instagram" action="Follow" />
+          <Head n="10" title="@mentoos on Instagram" action="Follow" />
           <Rail label="Instagram posts" gap="gap-4">
-            {SOCIAL_RAIL.map((s) => (
+            {effectiveSocial.map((s) => (
               <a
                 key={s.caption}
                 href="https://instagram.com"
@@ -475,9 +536,9 @@ export default function Demo5Page({
       {/* ── 10. OFFERS ───────────────────────────────────────────── */}
       <section className="px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1440px]">
-          <Head n="10" title="From the house" />
+          <Head n="11" title="From the house" />
           <div className="grid gap-5 md:grid-cols-3">
-            {OFFERS.map((o) => (
+            {effectiveOffers.map((o) => (
               <div key={o.code} className="flex flex-col justify-between rounded-lg bg-[#e9d9c1] p-6">
                 <div>
                   <p className="text-[9px] uppercase tracking-[0.3em] text-[#b5563a]">{o.rule}</p>
