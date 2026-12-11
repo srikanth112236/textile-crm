@@ -250,7 +250,7 @@ export function AdminSidebar() {
                 if (!hasKids) {
                   const count = item.countKey === 'pendingReviews' ? pendingReviews : undefined;
                   return (
-                    <Link key={item.href} href={item.href} className={cn(itemCls(on), 'justify-between')} aria-current={on ? 'page' : undefined}>
+                    <Link key={item.href} href={item.href} prefetch={true} className={cn(itemCls(on), 'justify-between')} aria-current={on ? 'page' : undefined}>
                       <span className="flex items-center gap-2 min-w-0">
                         <Icon className="h-4 w-4 shrink-0" />
                         <span className="truncate">{item.title}</span>
@@ -275,7 +275,7 @@ export function AdminSidebar() {
                           const a = isChildActive(c);
                           const count = c.countKey ? counts[c.countKey] : orderBadge(c.href);
                           return (
-                            <Link key={c.href} href={c.href} className={cn(itemCls(a), 'h-7 text-xs justify-between')} aria-current={a ? 'page' : undefined}>
+                            <Link key={c.href} href={c.href} prefetch={true} className={cn(itemCls(a), 'h-7 text-xs justify-between')} aria-current={a ? 'page' : undefined}>
                               <span className="flex items-center gap-2 min-w-0">
                                 <CI className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{c.title}</span>
