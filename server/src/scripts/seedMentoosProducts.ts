@@ -46,6 +46,62 @@ function productSku(_categoryPath: string, sku: string): string {
   return sku.startsWith('MTS') ? sku.toUpperCase() : `SHI-${sku.toUpperCase()}`;
 }
 
+// Phase D publish defaults — editable in admin anytime. Applied only to
+// products that are still untouched drafts (price 0); merchant edits win.
+const DEFAULT_PRICING: Record<string, { price: number; compareAtPrice: number }> = {
+  joggers: { price: 1299, compareAtPrice: 1999 },
+  oversize: { price: 999, compareAtPrice: 1499 },
+  polos: { price: 1199, compareAtPrice: 1799 },
+  shirts: { price: 1499, compareAtPrice: 2199 },
+  't-shirts/printed': { price: 899, compareAtPrice: 1299 },
+  't-shirts/solid': { price: 799, compareAtPrice: 1199 },
+};
+const NAME_OVERRIDES: Record<string, string> = {
+  'SHI-SET-01': 'Grey Shirt SHI-SET-01',
+  'SHI-SET-02': 'Mint Shirt SHI-SET-02',
+};
+const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+const STOCK_PER_SIZE = 20;
+
+function buildVariants(sku: string, pricing: { price: number; compareAtPrice: number }) {
+  return {
+    hasVariants: true,
+    variantAttributes: [
+      {
+        name: 'Size',
+        displayName: 'Size',
+        type: 'button' as const,
+        options: SIZES.map((value, i) => ({ value, sortOrder: i })),
+        required: true,
+      },
+    ],
+    variantSKUs: SIZES.map((size, i) => ({
+      sku: `${sku}-${size}`,
+      attributes: { Size: size },
+      price: pricing.price,
+      compareAtPrice: pricing.compareAtPrice,
+      stock: STOCK_PER_SIZE,
+      isDefault: i === 1,
+      isEnabled: true,
+      position: i,
+    })),
+  };
+}
+
+// Default homepage picks (Phase D). Applied as ranks 1..n; any existing
+// badge holders keep their badge after our picks (no silent deletions).
+const SECTION_DEFAULTS: Array<{ badge: string; rankField: string; skus: string[] }> = [
+  { badge: 'trending', rankField: 'trending', skus: ['MTS27003', 'MTS27004', 'MTS26025', 'MTS22013'] },
+  { badge: 'bestseller', rankField: 'bestseller', skus: ['MTS22010', 'MTS21750', 'SHI-SET-01', 'MTS22001'] },
+  { badge: 'new', rankField: 'newArrival', skus: ['MTS22010', 'MTS27003', 'MTS21750', 'SHI-SET-01', 'MTS22013', 'MTS26025', 'MTS27001', 'MTS22001'] },
+];
+
+const LOOK_DEFAULTS: Array<{ title: string; skus: string[]; heroSku: string }> = [
+  { title: 'Weekend Oversize', skus: ['MTS22010', 'MTS21750'], heroSku: 'MTS22010' },
+  { title: 'Smart Polo Evening', skus: ['MTS27003', 'MTS21752'], heroSku: 'MTS27003' },
+  { title: 'Printed Street Set', skus: ['MTS22013', 'MTS21754'], heroSku: 'MTS22013' },
+];
+
 async function main() {
   const { connectDatabase } = await import('../config/database');
   const { Category } = await import('../models/Category');
@@ -94,7 +150,11 @@ async function main() {
 
   let created = 0;
   let updated = 0;
+  let published = 0;
   const importedSkus: string[] = [];
+  const idBySku = new Map<string, string>();
+  const priceBySku = new Map<string, number>();
+  const firstImageBySku = new Map<string, string>();
 
   for (const [key, assets] of groups) {
     const [categoryPath, rawSku] = key.split('::');
@@ -128,30 +188,36 @@ async function main() {
       continue;
     }
 
-    const provisionalName = `${label} ${sku}`;
+    const provisionalName = NAME_OVERRIDES[sku] || `${label} ${sku}`;
     const provisionalDescription = `Provisional draft created from the Drive media import for ${sku}. Please update with the real product name, fabric, fit and care details in the admin panel before publishing.\n\nKey Features:\n• Premium fabric\n• Comfortable fit\n• Easy machine wash`;
+    const pricing = DEFAULT_PRICING[categoryPath] || { price: 999, compareAtPrice: 1499 };
 
     const fit = categoryPath === 'oversize' ? 'Oversized' : undefined;
     const pattern = categoryPath === 't-shirts/printed' ? 'Printed' : categoryPath === 't-shirts/solid' ? 'Solid' : undefined;
 
     const existing = await Product.findOne({ sku });
     if (!existing) {
-      await Product.create({
+      const doc = await Product.create({
         name: provisionalName,
         description: provisionalDescription,
         shortDescription: provisionalName,
         category: category._id,
-        price: 0,
-        stock: 0,
-        status: 'draft',
+        price: pricing.price,
+        compareAtPrice: pricing.compareAtPrice,
+        stock: STOCK_PER_SIZE * SIZES.length,
+        status: 'active',
         sku,
         images,
         videos,
+        ...buildVariants(sku, pricing),
         ...(fit ? { fit } : {}),
         ...(pattern ? { pattern } : {}),
       });
+      idBySku.set(sku, String(doc._id));
+      priceBySku.set(sku, pricing.price);
       created++;
-      console.log(`+ product ${sku} (${images.length} images${videos.length ? `, ${videos.length} video` : ''})`);
+      published++;
+      console.log(`+ product ${sku} published ₹${pricing.price} (${images.length} images${videos.length ? `, ${videos.length} video` : ''})`);
     } else {
       (existing as any).images = images;
       (existing as any).videos = videos;
@@ -163,12 +229,79 @@ async function main() {
       if (!existing.description || existing.description.includes('Provisional draft created from the Drive media import')) {
         existing.description = provisionalDescription;
       }
+      // Phase D publish: only untouched drafts (price 0) get defaults + go active.
+      const untouchedDraft = existing.status === 'draft' && (!existing.price || existing.price === 0);
+      if (untouchedDraft) {
+        existing.price = pricing.price;
+        (existing as any).compareAtPrice = pricing.compareAtPrice;
+        existing.stock = STOCK_PER_SIZE * SIZES.length;
+        existing.status = 'active';
+        published++;
+      }
+      if (!existing.variantSKUs?.length) {
+        const p = untouchedDraft
+          ? pricing
+          : { price: existing.price || pricing.price, compareAtPrice: (existing as any).compareAtPrice || pricing.compareAtPrice };
+        Object.assign(existing as any, buildVariants(sku, p));
+      }
       await existing.save();
+      idBySku.set(sku, String(existing._id));
+      priceBySku.set(sku, existing.price || pricing.price);
       updated++;
       console.log(`~ product ${sku} synced (${images.length} images${videos.length ? `, ${videos.length} video` : ''})`);
     }
+    firstImageBySku.set(sku, images[0]?.url || '');
     importedSkus.push(sku);
   }
+
+  // --- Phase D defaults: section picks (prepend, keep existing holders after) ---
+  const { ShopLook } = await import('../models/ShopLook');
+  for (const section of SECTION_DEFAULTS) {
+    const defaultIds = section.skus.map((s) => idBySku.get(s)).filter(Boolean) as string[];
+    if (!defaultIds.length) continue;
+    const holders = await Product.find({ badges: section.badge }).select('_id').lean();
+    const holderIds = holders.map((h: any) => String(h._id)).filter((id: string) => !defaultIds.includes(id));
+    const ordered = [...defaultIds, ...holderIds];
+    for (let i = 0; i < ordered.length; i++) {
+      const doc: any = await Product.findById(ordered[i]);
+      if (!doc) continue;
+      const badges = new Set<string>(doc.badges || []);
+      badges.add(section.badge);
+      doc.badges = [...badges];
+      if (!doc.homeRank) doc.homeRank = {};
+      doc.homeRank[section.rankField] = i + 1;
+      doc.markModified('badges');
+      doc.markModified('homeRank');
+      await doc.save();
+    }
+    console.log(`~ section ${section.badge}: ${defaultIds.length} default picks first, ${holderIds.length} existing kept`);
+  }
+
+  // --- Phase D defaults: Shop the Look bundles (10% bundle saving) ---
+  let looksCreated = 0;
+  let looksUpdated = 0;
+  for (let i = 0; i < LOOK_DEFAULTS.length; i++) {
+    const look = LOOK_DEFAULTS[i];
+    const ids = look.skus.map((s) => idBySku.get(s)).filter(Boolean) as string[];
+    if (ids.length < 2) continue;
+    const sum = look.skus.reduce((a, s) => a + (priceBySku.get(s) || 0), 0);
+    const bundlePrice = Math.round(sum * 0.9);
+    const imageUrl = firstImageBySku.get(look.heroSku) || '';
+    const existingLook = await ShopLook.findOne({ title: look.title });
+    if (existingLook) {
+      existingLook.productIds = ids as any;
+      existingLook.imageUrl = imageUrl;
+      existingLook.bundlePrice = bundlePrice;
+      existingLook.isActive = true;
+      existingLook.position = i - 2;
+      await existingLook.save();
+      looksUpdated++;
+    } else {
+      await ShopLook.create({ title: look.title, imageUrl, productIds: ids, bundlePrice, isActive: true, position: i - 2 });
+      looksCreated++;
+    }
+  }
+  if (looksCreated || looksUpdated) console.log(`~ shop looks: ${looksCreated} created, ${looksUpdated} updated`);
 
   const pending = EXPECTED
     .filter((e) => !groups.has(`${e.categoryPath}::${e.sku}`))
@@ -179,6 +312,9 @@ async function main() {
     manifestEntries: manifest.length,
     productsCreated: created,
     productsUpdated: updated,
+    publishedNow: published,
+    looksCreated,
+    looksUpdated,
     importedSkus,
     pendingFolders: pending,
     pendingCount: pending.length,
