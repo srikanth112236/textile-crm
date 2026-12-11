@@ -4,6 +4,7 @@ import {
   getProductCounts,
   getMerchandising,
   updateMerchandising,
+  getHomeSections,
   getProduct,
   createProduct,
   updateProduct,
@@ -46,6 +47,7 @@ router.get('/filters', getProductFilters);
 router.get('/counts', authenticate, requireAdmin, getProductCounts);
 // Homepage merchandising sections — must stay above /:id (GET and PUT)
 router.get('/merchandising', authenticate, requireAdmin, getMerchandising);
+router.get('/home-sections', getHomeSections);
 router.put('/merchandising', authenticate, requireAdmin, updateMerchandising);
 router.get('/reviews/featured', getFeaturedReviews);
 // Admin media helper must be registered before /:id.

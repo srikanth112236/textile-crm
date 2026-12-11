@@ -8,17 +8,19 @@ import { ArrowRight, ArrowUpRight, Heart, Play, RotateCcw, Ruler, ShieldCheck, S
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { EASE_OUT, useDemoScroll } from '@/components/home/demo-shared/useDemoScroll';import {
-  BEST_SELLERS,
+  BEST_SELLERS as MOCK_BEST_SELLERS,
   CATEGORIES,
   FITS,
-  LOOKS,
-  NEW_ARRIVALS,
+  LOOKS as MOCK_LOOKS,
+  NEW_ARRIVALS as MOCK_NEW_ARRIVALS,
   OFFERS,
   REVIEWS,
   SOCIAL,
-  TRENDING,
+  TRENDING as MOCK_TRENDING,
   TRUST,
   UGC,
+  type DemoLook,
+  type DemoProduct,
 } from '@/components/home/demo-shared/demoContent';
 import { cinzel, outfit } from './fonts';
 import { Demo5Header } from './Demo5Header';
@@ -26,19 +28,15 @@ import { Demo5Header } from './Demo5Header';
 const TRUST_ICONS = [Truck, RotateCcw, Ruler, ShieldCheck];
 const display = { fontFamily: 'var(--font-cinzel)' } as const;
 
-// The best-seller rail runs 5-up on desktop. Pull two more ranked pieces from
-// the trending set so the slider always has somewhere to travel.
-const BEST_RAIL = [
-  ...BEST_SELLERS,
-  ...TRENDING.slice(0, 2).map((p, i) => ({ ...p, tag: `No. ${i + 5}` })),
-];
-
 // Instagram runs 6-up on desktop; two extra posts give the rail a real slide.
 const SOCIAL_RAIL = [
   ...SOCIAL,
   { img: UGC[3].img, likes: '1.5K', caption: 'Harvest fitting day' },
-  { img: LOOKS[1].img, likes: '2.1K', caption: 'Behind the seams' },
+  { img: MOCK_LOOKS[1].img, likes: '2.1K', caption: 'Behind the seams' },
 ];
+
+// Real products link to their PDP (ObjectId route); demo fallback items link to the listing.
+const productHref = (id: string) => (/^[0-9a-f]{24}$/i.test(id) ? `/products/${id}` : '/products');
 
 /**
  * Horizontal card rail: native snap scrolling on touch, arrow controls for
@@ -94,7 +92,7 @@ function Rail({
   );
 }
 
-function Head({ n, title, action }: { n: string; title: string; action?: string }) {
+function Head({ n, title, action, actionHref = '/products' }: { n: string; title: string; action?: string; actionHref?: string }) {
   return (
     <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -102,7 +100,7 @@ function Head({ n, title, action }: { n: string; title: string; action?: string 
         <h2 className="mt-2 text-[clamp(1.8rem,3.8vw,2.9rem)] leading-[1.06]" style={display}>{title}</h2>
       </div>
       {action ? (
-        <Link href="/products" className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.28em] text-[#33251c]/55 hover:text-[#b5563a]">
+        <Link href={actionHref} className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.28em] text-[#33251c]/55 hover:text-[#b5563a]">
           {action} <ArrowRight className="h-3 w-3" />
         </Link>
       ) : null}
@@ -110,10 +108,31 @@ function Head({ n, title, action }: { n: string; title: string; action?: string 
   );
 }
 
-export default function Demo5Page() {
+export default function Demo5Page({
+  trending,
+  bestSellers,
+  newArrivals,
+  looks,
+}: {
+  trending?: DemoProduct[];
+  bestSellers?: DemoProduct[];
+  newArrivals?: DemoProduct[];
+  looks?: DemoLook[];
+} = {}) {
   const scope = useRef<HTMLDivElement>(null);
   const [review, setReview] = useState(0);
   useDemoScroll(scope);
+
+  // Real DB sections when available; demo content only as empty-state fallback.
+  const effectiveTrending = trending?.length ? trending : MOCK_TRENDING;
+  const effectiveBestSellers = bestSellers?.length ? bestSellers : MOCK_BEST_SELLERS;
+  const effectiveNewArrivals = newArrivals?.length ? newArrivals : MOCK_NEW_ARRIVALS;
+  const effectiveLooks = looks?.length ? looks : MOCK_LOOKS;
+  // Best-seller rail runs 5-up: fill with trending pieces (ranked No. 6, 7…) so it can slide.
+  const BEST_RAIL = [
+    ...effectiveBestSellers,
+    ...effectiveTrending.slice(0, 2).map((p, i) => ({ ...p, tag: `No. ${effectiveBestSellers.length + i + 1}` })),
+  ];
 
   useEffect(() => {
     const el = scope.current;
@@ -168,7 +187,7 @@ export default function Demo5Page() {
         <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-12">
           <div className="relative lg:col-span-6">
             <div data-parallax="0.22" className="relative mx-auto aspect-[4/5] w-[84%] overflow-hidden rounded-lg bg-[#e5d3ba]">
-              <Image src={LOOKS[0].img} alt="Mediterranean menswear" fill priority sizes="(max-width: 1024px) 84vw, 40vw" className="object-cover object-top" />
+              <Image src={effectiveLooks[0].img} alt="Mediterranean menswear" fill priority sizes="(max-width: 1024px) 84vw, 40vw" className="object-cover object-top" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#33251c]/25 via-transparent to-transparent" />
             </div>
             <motion.div
@@ -240,8 +259,8 @@ export default function Demo5Page() {
         <div className="mx-auto max-w-[1440px]">
           <Head n="03" title="New arrivals" action="New in" />
           <div data-reveal-group className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-            {NEW_ARRIVALS.map((p) => (
-              <Link key={p.id} href="/products" className="group block">
+            {effectiveNewArrivals.map((p) => (
+              <Link key={p.id} href={productHref(p.id)} className="group block">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e5d3ba]">
                   <Image src={p.img} alt={p.name} fill sizes="(max-width: 640px) 50vw, 24vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
                   <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg bg-[#f7eddd]/90 opacity-0 transition-opacity group-hover:opacity-100">
@@ -261,15 +280,42 @@ export default function Demo5Page() {
         </div>
       </section>
 
-      {/* ── 4. BEST SELLERS (rail, 5-up) ─────────────────────────── */}
+      {/* ── 4. TRENDING ──────────────────────────────────────────── */}
+      <section className="px-5 py-16 sm:px-8 lg:px-12">
+        <div className="mx-auto max-w-[1440px]">
+          <Head n="04" title="Trending now" action="Shop trending" actionHref="/products?badge=trending" />
+          <div data-reveal-group className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+            {effectiveTrending.map((p) => (
+              <Link key={p.id} href={productHref(p.id)} className="group block">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e5d3ba]">
+                  <Image src={p.img} alt={p.name} fill sizes="(max-width: 640px) 50vw, 24vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.06]" />
+                  <span className="absolute left-2 top-2 rounded-lg bg-[#f7eddd]/90 px-2.5 py-0.5 text-[9px] uppercase tracking-[0.22em] text-[#8f4230]">{p.tag}</span>
+                  <span className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-lg bg-[#f7eddd]/90 opacity-0 transition-opacity group-hover:opacity-100">
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+                <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-[#33251c]/15 pt-3">
+                  <div>
+                    <h3 className="text-sm tracking-[0.03em]" style={display}>{p.name}</h3>
+                    <p className="mt-1 text-[9px] uppercase tracking-[0.24em] text-[#33251c]/40">{p.tag} · {p.colour}</p>
+                  </div>
+                  <span className="rounded-lg bg-[#b5563a]/10 px-2.5 py-1 text-[11px] text-[#8f4230]">{p.price}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 5. BEST SELLERS (rail, 5-up) ─────────────────────────── */}
       <section className="border-y border-[#33251c]/10 bg-[#eee0cc] px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1440px]">
-          <Head n="04" title="Best sellers" action="Ranked by you" />
+          <Head n="05" title="Best sellers" action="Ranked by you" />
           <Rail label="Best sellers">
             {BEST_RAIL.map((p) => (
               <Link
                 key={p.id}
-                href="/products"
+                href={productHref(p.id)}
                 className="group w-[64%] shrink-0 snap-start sm:w-[38%] md:w-[30%] lg:w-[calc((100%_-_5rem)/5)]"
               >
                 <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-[#e5d3ba]">
@@ -289,7 +335,7 @@ export default function Demo5Page() {
       {/* ── 5. SHOP BY FIT ───────────────────────────────────────── */}
       <section className="px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1440px]">
-          <Head n="05" title="Shop by fit" />
+          <Head n="06" title="Shop by fit" />
           <div data-reveal-group className="grid grid-cols-2 gap-5 lg:grid-cols-4">
             {FITS.map((f, i) => (
               <Link key={f.name} href="/products" className="group">
@@ -309,9 +355,9 @@ export default function Demo5Page() {
       {/* ── 6. SHOP THE LOOK ─────────────────────────────────────── */}
       <section className="border-y border-[#33251c]/10 bg-[#eee0cc] px-5 py-16 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1440px]">
-          <Head n="06" title="Shop the look" />
+          <Head n="07" title="Shop the look" />
           <div className="grid gap-6 lg:grid-cols-3">
-            {LOOKS.map((l, i) => (
+            {effectiveLooks.map((l, i) => (
               <article key={l.title} className={`group ${i === 1 ? 'lg:translate-y-10' : i === 2 ? 'lg:translate-y-4' : ''}`}>
                 <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e5d3ba]">
                   <Image src={l.img} alt={l.title} fill sizes="(max-width: 1024px) 100vw, 30vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -359,7 +405,7 @@ export default function Demo5Page() {
       <section className="bg-[#b5563a] px-5 py-16 text-[#f7eddd] sm:px-8 lg:px-12">
         <div className="mx-auto max-w-3xl text-center">
           <div className="flex items-center justify-center gap-3 text-[10px] uppercase tracking-[0.4em] text-white/70">
-            <Sun className="h-3.5 w-3.5" /> 07 · Reviews
+            <Sun className="h-3.5 w-3.5" /> 08 · Reviews
           </div>
           <div className="relative mt-7 min-h-[9rem]">
             <AnimatePresence mode="wait">

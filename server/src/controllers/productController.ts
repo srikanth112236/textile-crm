@@ -778,6 +778,51 @@ export const updateMerchandising = async (req: Request, res: Response): Promise<
   }
 };
 
+// Public homepage sections (Phase C): ordered, active-only lists for
+// Trending / Best Sellers / New Arrivals + active Shop the Look bundles.
+// New Arrivals = pinned ('new' badge, ranked) first, filled with newest active.
+export const getHomeSections = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const { ShopLook } = await import('../models/ShopLook');
+    const lightSelect = 'name sku slug price compareAtPrice status stock images badges homeRank category createdAt averageRating totalReviews variantAttributes';
+    const activeByBadge = async (badge: string, rankField: string, limit: number) => {
+      const docs = await Product.find({ status: 'active', badges: badge })
+        .select(lightSelect)
+        .populate('category', 'name slug')
+        .lean();
+      return sortRanked(docs, rankField).slice(0, limit);
+    };
+
+    const [trending, bestsellers, pinnedNew, derivedNew, shopLooks] = await Promise.all([
+      activeByBadge('trending', 'trending', 8),
+      activeByBadge('bestseller', 'bestseller', 6),
+      activeByBadge('new', 'newArrival', 8),
+      Product.find({ status: 'active' })
+        .select(lightSelect)
+        .populate('category', 'name slug')
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .lean(),
+      ShopLook.find({ isActive: true })
+        .sort({ position: 1, createdAt: -1 })
+        .limit(3)
+        .populate('productIds', 'name sku price compareAtPrice images status')
+        .lean(),
+    ]);
+
+    const pinnedIds = new Set(pinnedNew.map((p: any) => String(p._id)));
+    const newArrivals = [...pinnedNew, ...derivedNew.filter((p: any) => !pinnedIds.has(String(p._id)))].slice(0, 8);
+
+    res.status(200).json({
+      success: true,
+      data: { trending, bestsellers, newArrivals, shopLooks },
+    });
+  } catch (error: any) {
+    console.error('Get home sections error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // Get single product
 // Phase 8: Also tracks product view for recommendations
 export const getProduct = async (req: Request, res: Response): Promise<void> => {
